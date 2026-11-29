@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Subtitulo from "../atoms/Subtitulo";
 import Boton from "../atoms/Boton";
@@ -18,7 +18,7 @@ import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/M
 import { obtenerSesion } from "../../utils/sesionAdmin";
 import { crearCita } from "../../services/citasService";
 import { listarMascotasDeUsuario } from "../../services/mascotaService";
-import { buscarUsuarioPorCorreo } from "../../services/usuarioService";
+import { verificarSesion } from "../../services/authService";
 
 const VALORES_INICIALES = {
     mascotaId: '',
@@ -38,8 +38,19 @@ function FormularioReserva(props) {
     const { servicios } = useServicios();
 
     const sesion = obtenerSesion();
-    const usuario = sesion ? buscarUsuarioPorCorreo(sesion.correo) : null;
+    const [perfil, setPerfil] = useState(null);
     const correoCliente = sesion?.correo || '';
+
+    useEffect(() => {
+    if (!sesion) return;
+    let activo = true;
+    verificarSesion()
+        .then((datos) => {
+            if (activo) setPerfil(datos);
+        })
+        .catch(() => {});
+    return () => { activo = false; };
+    }, [sesion?.token]);
 
     const mascotasCompatibles = sesion
         ? filtrarMascotasCompatibles(listarMascotasDeUsuario(sesion.correo), props.especies)
@@ -143,11 +154,11 @@ function FormularioReserva(props) {
                         </Parrafo>
                         <DatoResumen
                             etiqueta="Nombre:"
-                            valor={usuario?.nombre || '—'}
+                            valor={perfil?.nombre || sesion?.nombre || '—'}
                         />
                         <DatoResumen
                             etiqueta="Apellidos:"
-                            valor={usuario?.apellidos || '—'}
+                            valor={perfil?.apellidos || sesion?.apellidos || '—'}
                         />
                         <DatoResumen etiqueta="Correo:" valor={correoCliente} />
                     </div>
