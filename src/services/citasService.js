@@ -1,60 +1,59 @@
-import { generarCodigoSolicitud } from '../utils/solicitudes';
+import { api } from './api';
+import { crearErrorDeApi } from './apiErrores';
+import { aCitaBackend, aCitaFrontend, aEstadoBackend } from '../utils/citaMapper';
 
-const CLAVE = 'solicitudes';
-
-function leer() {
+// GET /citas: el backend decide qué devuelve según el token
+// (el dueño recibe solo sus citas; el administrador y el recepcionista, todas)
+export async function listarCitas() {
   try {
-    return JSON.parse(localStorage.getItem(CLAVE)) ?? [];
-  } catch {
-    return [];
+    const respuesta = await api.get('/citas');
+    return respuesta.data.map(aCitaFrontend);
+  } catch (error) {
+    throw crearErrorDeApi(error);
   }
 }
 
-function guardar(lista) {
-  localStorage.setItem(CLAVE, JSON.stringify(lista));
+// GET /citas/{id}. null si no existe
+export async function obtenerCitaPorId(id) {
+  if (!id) return null;
+  try {
+    const respuesta = await api.get(`/citas/${id}`);
+    return aCitaFrontend(respuesta.data);
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw crearErrorDeApi(error);
+  }
 }
 
-export const guardarCita = (nuevaCita) => {
-  const citas = leer();
-  const cita = {
-    ...nuevaCita,
-    id: Date.now().toString(),
-    codigo: generarCodigoSolicitud(citas),
-    estado: 'Pendiente',
-    creadaEn: new Date().toISOString(),
-  };
-
+// POST /citas (dueño). Queda en estado Pendiente
+export async function crearCita(cita) {
   try {
-     guardar([...citas, cita]);
-   } catch {
-     return { success: false, message: 'No pudimos guardar tu solicitud. Intenta nuevamente.' };
-   }
-  return {
-    success: true,
-    message: 'Solicitud de cita enviada.',
-    cita,
-  };
-};
+    const respuesta = await api.post('/citas', aCitaBackend(cita));
+    return aCitaFrontend(respuesta.data);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
 
-export const obtenerCitasUsuario = (correoUsuario) => {
-  return leer().filter((cita) => cita.correo === correoUsuario);
-};
+// PATCH /citas/{id}/estado. 409 si el horario ya está ocupado por otra cita confirmada
+export async function cambiarEstadoCita(id, estado) {
+  try {
+    const respuesta = await api.patch(`/citas/${id}/estado`, { estado: aEstadoBackend(estado) });
+    return aCitaFrontend(respuesta.data);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
 
-// --- Funciones para el Administrador ---
+export const confirmarCita = (id) => cambiarEstadoCita(id, 'Confirmada');
 
-export const obtenerTodasLasCitas = () => {
-  return leer();
-};
+export const cancelarCita = (id) => cambiarEstadoCita(id, 'Cancelada');
 
-export const cambiarEstadoCita = (idCita, estado) => {
-  guardar(leer().map((cita) => (cita.id === idCita ? { ...cita, estado } : cita)));
-  return { success: true };
-};
-
-export const obtenerCitaPorId = (idCita) => {
-  return leer().find((cita) => String(cita.id) === String(idCita)) ?? null;
-};
-
-export const confirmarCita = (idCita) => cambiarEstadoCita(idCita, 'Confirmada');
-
-export const cancelarCita = (idCita) => cambiarEstadoCita(idCita, 'Cancelada');
+// DELETE /citas/{id} (solo administrador)
+export async function eliminarCita(id) {
+  try {
+    await api.delete(`/citas/${id}`);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
