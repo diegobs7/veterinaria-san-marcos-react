@@ -3,6 +3,6 @@ import { crearSlug } from './categorias'
 
 describe('crearSlug', () => {
     it('quita las tildes y cambia los espacios por guiones', () => {
-    expect(crearSlug('Cirugía mayor')).toBe('cirugia mayor')
+    expect(crearSlug('Cirugía mayor')).toBe('cirugia-mayor')
     })
 })

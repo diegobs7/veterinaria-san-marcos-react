@@ -113,10 +113,10 @@ function NavBar() {
                             <div className="col-12 col-lg-4 d-flex flex-wrap justify-content-lg-end align-items-center gap-3">
                                 {usuarioActivo ? (
                                     <>
-                                        {usuarioActivo.rol === 'Administrador' && (
+                                        {['Administrador', 'Recepcionista'].includes(usuarioActivo.rol) && (
                                             <Boton
                                                 tipoBoton="button"
-                                                texto="Panel Admin"
+                                                texto={usuarioActivo.rol === 'Administrador' ? 'Panel Admin' : 'Panel'}
                                                 variante="outline-light"
                                                 clasesExtras="btn-sm fw-bold"
                                                 onClick={irAlPanelAdmin}
