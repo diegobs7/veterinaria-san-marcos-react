@@ -47,7 +47,7 @@ const manejarSubmit = async (e) => {
         const sesion = iniciarSesion(token, perfil);
         setMensajeLogin("Verificación exitosa...");
         setClaseMensaje("text-success");
-        navigate(sesion.rol === "Administrador" ? "/admin" : "/");
+        navigate(["Administrador", "Recepcionista"].includes(sesion.rol) ? "/admin" : "/");
     } catch (error) {
         setMensajeLogin(obtenerMensajeError(error));
         setClaseMensaje("text-danger");

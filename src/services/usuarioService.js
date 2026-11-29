@@ -1,4 +1,3 @@
-import usuariosIniciales from "../data/usuarios.json";
 import { normalizarRut } from "../utils/rut";
 import { api } from "./api";
 import { obtenerMensajeError } from "./apiErrores";
@@ -14,18 +13,10 @@ export function suscribirCambiosUsuario(callback) {
 }
 
 function leer() {
-  const guardado = localStorage.getItem(CLAVE);
-
-  if (guardado === null) {
-    localStorage.setItem(CLAVE, JSON.stringify(usuariosIniciales));
-    return [...usuariosIniciales];
-  }
-
   try {
-    return JSON.parse(guardado) ?? [];
+    return JSON.parse(localStorage.getItem(CLAVE)) ?? [];
   } catch {
-    localStorage.setItem(CLAVE, JSON.stringify(usuariosIniciales));
-    return [...usuariosIniciales];
+    return [];
   }
 }
 
