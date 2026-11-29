@@ -1,13 +1,3 @@
-export function generarCodigoSolicitud(citas) {
-  const usados = citas
-    .map((cita) => Number(String(cita.codigo ?? '').replace('SOL-', '')))
-    .filter(Number.isFinite) // saca los que no son número
-
-  const siguiente = Math.max(0, ...usados) + 1
-
-  return `SOL-${String(siguiente).padStart(4, '0')}`
-}
-
 export function formatearNumeroSolicitud(cita) {
   return cita.codigo ?? cita.id
 }
