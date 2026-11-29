@@ -15,8 +15,8 @@ Veterinaria San Marcos (Forma A) · curso DSY1104 Desarrollo Fullstack II · Par
 Veterinaria San Marcos es una clínica de Rancagua que atiende perros, gatos, conejos y aves, y hoy gestiona sus citas en una agenda de papel.
 La aplicación muestra los servicios de la clínica (consultas, vacunación, cirugía, desparasitación, exámenes y otros) y permite a los dueños registrarse, inscribir a sus mascotas y solicitar citas en línea.
 El administrador gestiona servicios, categorías, usuarios y solicitudes desde un panel propio.
-Las cuentas de usuario (registro, inicio de sesión y CRUD de usuarios del administrador) se guardan en el backend con Spring Boot y MySQL: https://github.com/diegobs7/veterinaria-san-marcos-backend
-El resto de los datos (servicios, categorías, mascotas, citas, evaluaciones y mensajes) todavía se guarda en el navegador (localStorage); se pasarán al backend más adelante.
+Las cuentas de usuario (registro, inicio de sesión y CRUD de usuarios del administrador), el catálogo (servicios, categorías y ofertas) y las citas se guardan en el backend con Spring Boot y MySQL: https://github.com/diegobs7/veterinaria-san-marcos-backend
+Las mascotas, las evaluaciones y los mensajes de contacto todavía se guardan en el navegador (localStorage); se pasarán al backend más adelante.
 El mismo backend lo usa la app Android PocketTrack Kaiju; cada app solo ve sus propios usuarios.
 
 ## Estructura del proyecto
@@ -32,11 +32,11 @@ src/
 │   └── templates/      esqueletos de página, sin datos
 ├── pages/              una por ruta
 │   └── Admin/          páginas del panel de administración
-├── services/           llamadas a la API (api.js, authService, usuarioService) y CRUD en localStorage (servicios, categorías, mascotas, citas)
+├── services/           llamadas a la API (api.js, authService, usuarioService, categoriaService, servicioService, citasService) y CRUD en localStorage (mascotas, evaluaciones, contacto)
 ├── dto/                cuerpos que se envían a la API (login y registro)
-├── context/            estado compartido de los servicios (ServiciosContext)
+├── context/            estado compartido del catálogo (CategoriasProvider y ServiciosProvider)
 ├── data/               datos de partida (JSON) y opciones de formularios
-├── utils/              funciones puras (precios, textos, códigos, reglas de solicitud)
+├── utils/              funciones puras (precios, ofertas, textos, mappers del backend)
 │   └── validaciones/   validadores que devuelven el mensaje de error
 ├── Hooks/              hooks propios (por ejemplo, el título de cada página)
 └── setupTests.js       configuración de las pruebas
@@ -47,7 +47,7 @@ src/
 - React 19 y Vite
 - React Router (rutas) y Bootstrap con React Bootstrap (diseño responsivo)
 - Axios para llamar a la API del backend (token JWT en cada solicitud)
-- localStorage para los datos que aún no pasan al backend; sessionStorage para la sesión
+- localStorage solo para los datos que aún no pasan al backend (mascotas, evaluaciones y contacto); sessionStorage para la sesión
 - Vitest, Testing Library y jsdom (pruebas unitarias y cobertura)
 - oxlint (revisión de código)
 
@@ -81,7 +81,7 @@ Para generar la versión de producción: `npm run build`.
 | `npm run test:run` | Ejecuta todas las pruebas una vez |
 | `npm run test:cov` | Ejecuta las pruebas y muestra el reporte de cobertura |
 
-Hoy hay 109 pruebas en 25 archivos: 108 pasan y 1 falla a propósito (`src/utils/categorias.demo.test.js`). Cada archivo `.test.js` o `.test.jsx` está junto al código que prueba.
+Hoy hay 110 pruebas en 25 archivos y todas pasan. Cada archivo `.test.js` o `.test.jsx` está junto al código que prueba.
 
 El documento de cobertura está en [`docs/COBERTURA.md`](docs/COBERTURA.md).
 
@@ -91,12 +91,14 @@ El documento de cobertura está en [`docs/COBERTURA.md`](docs/COBERTURA.md).
 | --- | --- |
 | Visitante | `/`, `/servicios`, `/servicios/:id`, `/categorias`, `/categorias/:slug`, `/ofertas`, `/nosotros`, `/blogs`, `/blogs/:id`, `/contacto`, `/evaluacion`, `/registro`, `/login` |
 | Cliente (con sesión) | `/citas` (Mis citas) y `/perfil`; la solicitud de cita se hace desde el detalle de un servicio |
+| Recepcionista | `/admin` y `/admin/solicitudes`: solo ve y gestiona las citas; el resto del panel lo redirige a las solicitudes |
 | Administrador | `/admin`, `/admin/servicios`, `/admin/categorias`, `/admin/usuarios`, `/admin/solicitudes`, `/admin/reportes` |
 
 **Cómo entrar.**
 
 - Cliente: crear una cuenta en `/registro` (el correo debe ser @duocuc.cl, @profesor.duoc.cl o @gmail.com; contraseña de al menos 8 caracteres). El backend le asigna el rol Cliente (`DUENO`).
 - Administrador: el backend lo crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` de su `.env`.
+- Recepcionista: lo crea un administrador desde `/admin/usuarios` eligiendo ese rol.
 
 ## Gestión de usuarios (administrador)
 
@@ -136,9 +138,25 @@ El catálogo se lee del backend. Las páginas públicas no necesitan sesión (`G
 - Los datos se cargan una vez y se comparten con `CategoriasProvider` y `ServiciosProvider` (`src/context`), que se leen con los hooks `useCategorias`, `useServicios` y `useCatalogo`. Mientras cargan, o si el backend no responde, las páginas muestran `EstadoCatalogo` ("Cargando catálogo…" o el error).
 - Los nombres del backend se traducen en `src/utils/servicioMapper.js` y `src/utils/categoriaMapper.js`.
 
+## Citas
+
+Las citas se guardan en el backend. Cada llamada lleva el token JWT y el backend decide qué devuelve según el rol.
+
+| Acción | Llamada a la API | Quién |
+| --- | --- | --- |
+| Listar | `GET /citas` | El dueño recibe solo las suyas; el recepcionista y el administrador, todas |
+| Ver una cita | `GET /citas/{id}` | Dueño de la cita, recepcionista o administrador |
+| Solicitar | `POST /citas` | Dueño (la cita queda Pendiente) |
+| Confirmar, completar o cancelar | `PATCH /citas/{id}/estado` | Recepcionista y administrador; el dueño solo puede cancelar las suyas |
+| Eliminar | `DELETE /citas/{id}` | Solo administrador |
+
+- El dueño solicita la cita desde el detalle de un servicio (`FormularioReserva`) y la ve en `/citas`; el personal las gestiona en `/admin/solicitudes`.
+- Reglas del backend que se muestran en la página: confirmar una cita en un horario que ya tiene otra confirmada (409), la misma mascota con dos citas el mismo día y hora (409) y modificar una cita cancelada (409). Un servicio que tiene citas tampoco se puede eliminar (409).
+- Los nombres del backend se traducen en `src/utils/citaMapper.js` (por ejemplo, los estados `PENDIENTE` y `CONFIRMADA` ↔ `Pendiente` y `Confirmada`).
+
 ## Datos
 
-Las cuentas de usuario y el catálogo (servicios, categorías y ofertas) están en la base de datos del backend. Los demás datos de partida están en `src/data` y los cambios quedan en localStorage (claves `mascotas`, `solicitudes`, `evaluaciones` y `mensajesContacto`); la sesión (token JWT y datos del usuario) queda en sessionStorage.
+Las cuentas de usuario, el catálogo (servicios, categorías y ofertas) y las citas están en la base de datos del backend. Las mascotas, las evaluaciones y los mensajes de contacto quedan en localStorage (claves `mascotas`, `evaluaciones` y `mensajesContacto`); la sesión (token JWT y datos del usuario) queda en sessionStorage.
 Para volver a los datos iniciales, borrar el almacenamiento del sitio desde las herramientas del navegador (Application → Clear site data).
 
 ## Trabajo en equipo
