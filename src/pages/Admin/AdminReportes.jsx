@@ -7,7 +7,7 @@ import Parrafo from '../../components/atoms/Parrafo';
 import Badge from '../../components/atoms/Badge';
 import Enlace from '../../components/atoms/Enlace';
 import { useTituloPagina } from '../../Hooks/useTituloPagina';
-import { obtenerTodasLasCitas } from '../../services/citasService';
+import { listarCitas } from '../../services/citasService';
 import { useServicios } from '../../Hooks/useServicios';
 import { listarUsuarios } from '../../services/usuarioService';
 import { obtenerSesion } from '../../utils/sesionAdmin';
@@ -18,9 +18,16 @@ const DURACION_CRITICA_MIN = 60;
 function AdminReportes() {
     useTituloPagina('Reportes y Perfil Admin');
 
-    const citas = obtenerTodasLasCitas();
     const { servicios } = useServicios();
-    
+    const [citas, setCitas] = useState([]);
+
+    // Citas desde el backend; si no responde, los reportes quedan en 0
+    useEffect(() => {
+        listarCitas()
+            .then((lista) => setCitas(lista))
+            .catch(() => setCitas([]));
+    }, []);
+
     const [totalUsuarios, setTotalUsuarios] = useState('Cargando...');
 
     useEffect(() => {

@@ -4,65 +4,50 @@ import Subtitulo from '../../components/atoms/Subtitulo';
 import Parrafo from '../../components/atoms/Parrafo';
 import Boton from '../../components/atoms/Boton';
 import ModalConfirmacion from '../../components/molecules/ModalConfirmacion';
+import Alerta from '../../components/molecules/Alerta';
 import TablaSolicitudesAdmin from '../../components/molecules/TablaSolicitudesAdmin';
 import { useTituloPagina } from '../../Hooks/useTituloPagina';
+import { listarCitas, cambiarEstadoCita, eliminarCita } from '../../services/citasService';
 
 function AdminSolicitudes() {
   useTituloPagina('Gestión de Solicitudes');
 
   const [solicitudes, setSolicitudes] = useState([]);
   const [filtro, setFiltro] = useState('todas');
-
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
   const [modal, setModal] = useState({
     abierto: false,
     id: null,
-    tipo: null, 
+    tipo: null,
     titulo: '',
     mensaje: '',
     textoBoton: '',
   });
 
-  const cargarCitas = () => {
-    try {
-      const data = JSON.parse(localStorage.getItem('solicitudes')) || [];
-      setSolicitudes(data);
-    } catch {
-      setSolicitudes([]);
-    }
-  };
-
+  // Carga inicial: el administrador y el recepcionista reciben todas las citas
   useEffect(() => {
-    cargarCitas();
+    listarCitas()
+      .then((lista) => setSolicitudes(lista))
+      .catch((e) => setError(e.message))
+      .finally(() => setCargando(false));
   }, []);
 
-  const actualizarEstado = (idCita, nuevoEstado) => {
+  // Ejecuta una acción en el backend y vuelve a pedir la lista.
+  // Si falla (por ejemplo, el 409 de horario ocupado), muestra el mensaje del backend
+  const ejecutar = async (accion) => {
     try {
-      const actuales = JSON.parse(localStorage.getItem('solicitudes')) || [];
-      const actualizadas = actuales.map((c) =>
-        c.id === idCita ? { ...c, estado: nuevoEstado } : c
-      );
-      localStorage.setItem('solicitudes', JSON.stringify(actualizadas));
-      setSolicitudes(actualizadas);
+      await accion();
+      setSolicitudes(await listarCitas());
+      setError('');
     } catch (e) {
-      console.error(e);
-    }
-  };
-
-
-  const eliminarSolicitud = (idCita) => {
-    try {
-      const actuales = JSON.parse(localStorage.getItem('solicitudes')) || [];
-      const actualizadas = actuales.filter((c) => c.id !== idCita);
-      localStorage.setItem('solicitudes', JSON.stringify(actualizadas));
-      setSolicitudes(actualizadas);
-    } catch (e) {
-      console.error(e);
+      setError(e.message);
     }
   };
 
   const manejarConfirmar = (id) => {
-    actualizarEstado(id, 'Confirmada');
+    ejecutar(() => cambiarEstadoCita(id, 'Confirmada'));
   };
 
   const abrirModalCancelar = (id) => {
@@ -93,9 +78,9 @@ function AdminSolicitudes() {
 
   const ejecutarAccionModal = () => {
     if (modal.tipo === 'cancelar') {
-      actualizarEstado(modal.id, 'Cancelada');
+      ejecutar(() => cambiarEstadoCita(modal.id, 'Cancelada'));
     } else if (modal.tipo === 'eliminar') {
-      eliminarSolicitud(modal.id);
+      ejecutar(() => eliminarCita(modal.id));
     }
     cerrarModal();
   };
@@ -152,6 +137,12 @@ function AdminSolicitudes() {
           clasesExtras="btn-sm"
         />
       </div>
+
+      {error && (
+        <Alerta variante="warning" titulo="No se pudo completar la acción." texto={error} clasesExtras="mb-3" />
+      )}
+
+      {cargando && <Parrafo clasesExtras="text-muted">Cargando solicitudes…</Parrafo>}
 
       <TablaSolicitudesAdmin
         solicitudes={solicitudesFiltradas}

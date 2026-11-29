@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listarUsuarios } from '../services/usuarioService'
+import { listarCitas } from '../services/citasService'
 import { useCatalogo } from './useCatalogo'
-
-function leerLista(clave) {
-  try {
-    return JSON.parse(localStorage.getItem(clave)) ?? []
-  } catch {
-    return []
-  }
-}
 
 export function useResumenAdmin() {
   const { servicios, categorias, cargando, error } = useCatalogo()
@@ -25,13 +18,22 @@ export function useResumenAdmin() {
       .then((lista) => setTotalUsuarios(lista.length))
       .catch(() => setTotalUsuarios('No disponible'))
   }, [])
-  const solicitudes = leerLista('solicitudes')
+  // Citas desde el backend: mientras cargan se muestra "Cargando..."
+  const [solicitudes, setSolicitudes] = useState({ total: 'Cargando...', pendientes: 'Cargando...' })
+
+  useEffect(() => {
+    listarCitas()
+      .then((lista) =>
+        setSolicitudes({
+          total: lista.length,
+          pendientes: lista.filter((c) => c.estado === 'Pendiente').length,
+        }),
+      )
+      .catch(() => setSolicitudes({ total: 'No disponible', pendientes: 'No disponible' }))
+  }, [])
 
   return {
-    solicitudes: {
-      total: solicitudes.length,
-      pendientes: solicitudes.filter((s) => s.estado === 'Pendiente').length,
-    },
+    solicitudes,
     catalogo: {
       total: totalCatalogo(servicios),
       categorias: totalCatalogo(categorias),
