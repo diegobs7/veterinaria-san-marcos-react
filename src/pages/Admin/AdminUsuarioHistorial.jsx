@@ -7,31 +7,38 @@ import Enlace from '../../components/atoms/Enlace';
 import Parrafo from '../../components/atoms/Parrafo';
 import { useTituloPagina } from '../../Hooks/useTituloPagina';
 import { buscarUsuarioPorId, nombreCompleto, tipoDeUsuario } from '../../services/usuarioService';
-import { obtenerCitasUsuario } from '../../services/citasService';
+import { listarCitas } from '../../services/citasService';
 import { useState, useEffect } from 'react';
 
 const VARIANTES_ESTADO = {
     confirmada: 'success',
     cancelada: 'danger',
     pendiente: 'warning',
+    completada: 'primary',
 };
 
 function AdminUsuarioHistorial() {
     const { id } = useParams();
     const [usuario, setUsuario] = useState(null);
+    const [citas, setCitas] = useState([]);
     const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
         setCargando(true);
-        buscarUsuarioPorId(id)
-            .then(setUsuario)
-            .catch(() => setUsuario(null))
+        Promise.all([
+            buscarUsuarioPorId(id).catch(() => null),
+            listarCitas().catch(() => []),
+        ])
+            .then(([usuarioEncontrado, todasLasCitas]) => {
+                setUsuario(usuarioEncontrado);
+                setCitas(todasLasCitas);
+            })
             .finally(() => setCargando(false));
     }, [id]);
 
     useTituloPagina(usuario ? `Historial de ${nombreCompleto(usuario)}` : 'Historial de usuario');
 
-        if (cargando) {
+    if (cargando) {
         return (
             <TemplateAdmin>
                 <Parrafo clasesExtras="text-muted text-center py-5">Cargando usuario...</Parrafo>
@@ -48,7 +55,7 @@ function AdminUsuarioHistorial() {
         );
     }
 
-    const historialCitas = obtenerCitasUsuario(usuario.correo);
+    const historialCitas = citas.filter((c) => c.correo === usuario.correo);
 
     return (
         <TemplateAdmin>

@@ -12,6 +12,7 @@ export function iniciarSesion(token, perfil) {
     expiraEn: Date.now() + token.expiresIn * 1000,
     id: perfil.id,
     nombre: perfil.nombre,
+    apellidos: perfil.apellidos?? '',
     correo: perfil.email,
     rol: ROLES_INTERFAZ[perfil.rol] ?? perfil.rol,
     rolApi: perfil.rol,
