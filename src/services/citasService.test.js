@@ -1,82 +1,124 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// Se simula la API: estas pruebas no necesitan el backend encendido
+vi.mock('./api', () => ({
+  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+}))
+
+import { api } from './api'
 import {
-  guardarCita,
-  obtenerCitasUsuario,
-  obtenerTodasLasCitas,
+  listarCitas,
   obtenerCitaPorId,
+  crearCita,
   cambiarEstadoCita,
   confirmarCita,
   cancelarCita,
+  eliminarCita,
 } from './citasService'
+
+const CITA_BACKEND = {
+  id: 7,
+  codigo: 'SOL-0007',
+  usuarioId: 5,
+  cliente: 'Ana Pérez',
+  correo: 'ana@duocuc.cl',
+  servicioId: 1,
+  servicio: 'Consulta general',
+  mascota: 'Firulais',
+  especie: 'Perro',
+  fecha: '2026-12-01',
+  hora: '10:00',
+  estado: 'PENDIENTE',
+  creadaEn: '2026-11-28T21:00:00',
+}
+
+const FORMULARIO = {
+  servicioId: '1',
+  mascotaId: 'm1',
+  mascota: 'Firulais',
+  especie: 'Perro',
+  fecha: '2026-12-01',
+  hora: '10:00',
+}
+
+function errorHttp(status, message) {
+  return { response: { status, data: { message } } }
+}
 
 describe('citasService', () => {
   beforeEach(() => {
-    localStorage.clear()
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-10-25T12:00:00.000Z'))
+    vi.clearAllMocks()
   })
 
-  afterEach(() => {
-    vi.useRealTimers()
+  it('lista las citas con los nombres y estados que usan las páginas', async () => {
+    api.get.mockResolvedValue({ data: [CITA_BACKEND] })
+
+    const [cita] = await listarCitas()
+
+    expect(api.get).toHaveBeenCalledWith('/citas')
+    expect(cita).toMatchObject({
+      id: '7',
+      codigo: 'SOL-0007',
+      nombreCliente: 'Ana Pérez',
+      servicioId: '1',
+      estado: 'Pendiente',
+    })
   })
 
-  const baseCita = {
-    correo: 'cliente@duocuc.cl',
-    nombreCliente: 'Ana Pérez',
-    servicio: 'Consulta general',
-    mascotaId: 'm1',
-    mascota: 'Firulais',
-    especie: 'Perro',
-    fecha: '2026-11-01',
-    hora: '10:00',
-  }
+  it('obtiene una cita por id y devuelve null si no existe (404)', async () => {
+    api.get.mockResolvedValueOnce({ data: CITA_BACKEND })
+    expect((await obtenerCitaPorId('7')).mascota).toBe('Firulais')
+    expect(api.get).toHaveBeenCalledWith('/citas/7')
 
-  it('guarda una cita y devuelve success con la cita creada', () => {
-    const resultado = guardarCita(baseCita)
-
-    expect(resultado.success).toBe(true)
-    expect(resultado.cita).toBeDefined()
-    expect(resultado.cita.id).toBeTruthy()
-    expect(resultado.cita.estado).toBe('Pendiente')
-    expect(resultado.cita.correo).toBe('cliente@duocuc.cl')
-    expect(resultado.cita.servicio).toBe('Consulta general')
+    api.get.mockRejectedValueOnce(errorHttp(404, 'Cita no encontrada'))
+    expect(await obtenerCitaPorId('99')).toBeNull()
   })
 
-  it('lista las citas de un usuario por correo', () => {
-    guardarCita(baseCita)
-    guardarCita({ ...baseCita, correo: 'otro@duocuc.cl', mascota: 'Michi' })
+  it('crea una cita enviando solo lo que pide el backend', async () => {
+    api.post.mockResolvedValue({ data: CITA_BACKEND })
 
-    const delCliente = obtenerCitasUsuario('cliente@duocuc.cl')
-    expect(delCliente).toHaveLength(1)
-    expect(delCliente[0].mascota).toBe('Firulais')
+    const cita = await crearCita(FORMULARIO)
+
+    expect(api.post).toHaveBeenCalledWith('/citas', {
+      servicioId: 1,
+      mascota: 'Firulais',
+      especie: 'Perro',
+      fecha: '2026-12-01',
+      hora: '10:00',
+    })
+    expect(cita.estado).toBe('Pendiente')
   })
 
-  it('obtiene todas las citas (admin)', () => {
-    guardarCita(baseCita)
-    guardarCita({ ...baseCita, correo: 'otro@duocuc.cl' })
+  it('muestra el mensaje del backend si la mascota ya tiene una cita a esa hora (409)', async () => {
+    api.post.mockRejectedValue(errorHttp(409, 'Tu mascota ya tiene una cita ese día a esa hora'))
 
-    expect(obtenerTodasLasCitas()).toHaveLength(2)
+    await expect(crearCita(FORMULARIO)).rejects.toThrow('Tu mascota ya tiene una cita ese día a esa hora')
   })
 
-  it('obtiene una cita por id', () => {
-    const { cita } = guardarCita(baseCita)
-    expect(obtenerCitaPorId(cita.id)).toEqual(cita)
-    expect(obtenerCitaPorId('no-existe')).toBeNull()
+  it('confirma y cancela enviando el estado en mayúsculas', async () => {
+    api.patch.mockResolvedValue({ data: { ...CITA_BACKEND, estado: 'CONFIRMADA' } })
+
+    const confirmada = await confirmarCita('7')
+    expect(api.patch).toHaveBeenCalledWith('/citas/7/estado', { estado: 'CONFIRMADA' })
+    expect(confirmada.estado).toBe('Confirmada')
+
+    await cancelarCita('7')
+    expect(api.patch).toHaveBeenCalledWith('/citas/7/estado', { estado: 'CANCELADA' })
   })
 
-  it('confirma y cancela una cita', () => {
-    const { cita } = guardarCita(baseCita)
+  it('no confirma en un horario ocupado: muestra el 409 del backend', async () => {
+    api.patch.mockRejectedValue(errorHttp(409, 'El horario ya está ocupado por otra cita confirmada'))
 
-    confirmarCita(cita.id)
-    expect(obtenerCitaPorId(cita.id).estado).toBe('Confirmada')
-
-    cancelarCita(cita.id)
-    expect(obtenerCitaPorId(cita.id).estado).toBe('Cancelada')
+    await expect(cambiarEstadoCita('7', 'Confirmada')).rejects.toThrow(
+      'El horario ya está ocupado por otra cita confirmada',
+    )
   })
 
-  it('cambiarEstadoCita actualiza el estado', () => {
-    const { cita } = guardarCita(baseCita)
-    cambiarEstadoCita(cita.id, 'En curso')
-    expect(obtenerCitaPorId(cita.id).estado).toBe('En curso')
+  it('elimina una cita', async () => {
+    api.delete.mockResolvedValue({})
+
+    await eliminarCita('7')
+
+    expect(api.delete).toHaveBeenCalledWith('/citas/7')
   })
 })
