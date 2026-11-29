@@ -44,9 +44,21 @@ import LogoTitulo from "./components/molecules/LogoTitulo";
 import { obtenerSesion } from "./utils/sesionAdmin";
 import { useVerificarSesion } from "./Hooks/useVerificarSesion";
 
+const ROLES_PANEL = ["Administrador", "Recepcionista"];
+
+// Administrador y Recepcionista entran al panel
+function SoloPersonal(props) {
+  const usuario = obtenerSesion();
+  if (!usuario) return <Navigate to="/login" replace />;
+  if (!ROLES_PANEL.includes(usuario.rol)) return <Navigate to="/" replace />;
+  return props.children;
+}
+
+// Solo el Administrador; el Recepcionista vuelve a su única pantalla del panel
 function SoloAdmin(props) {
   const usuario = obtenerSesion();
   if (!usuario) return <Navigate to="/login" replace />;
+  if (usuario.rol === "Recepcionista") return <Navigate to="/admin/solicitudes" replace />;
   if (usuario.rol !== "Administrador") return <Navigate to="/" replace />;
   return props.children;
 }
@@ -54,11 +66,11 @@ function SoloAdmin(props) {
 function SoloCliente(props) {
   const usuario = obtenerSesion();
   if (!usuario) return <Navigate to="/login" replace />;
-  if (usuario.rol === "Administrador") return <Navigate to="/admin" replace />;
+  if (ROLES_PANEL.includes(usuario.rol)) return <Navigate to="/admin" replace />;
   return props.children;
 }
 
-function RutasAdmin() {
+function RutasSoloAdmin() {
   return (
     <SoloAdmin>
       <Routes>
@@ -80,10 +92,6 @@ function RutasAdmin() {
         <Route path="/usuarios/:id/editar" element={<AdminUsuarioForm />} />
         <Route path="/usuarios/:id/historial" element={<AdminUsuarioHistorial />} />
 
-        <Route path="/solicitudes" element={<AdminSolicitudes />} />
-        <Route path="/solicitudes/listado" element={<AdminSolicitudes />} />
-        <Route path="/solicitudes/:id" element={<AdminSolicitudDetalle />} />
-
         <Route path="/reportes" element={<AdminReportes />} />
         <Route path="/criticos" element={<AdminReportes />} />
 
@@ -91,6 +99,18 @@ function RutasAdmin() {
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </SoloAdmin>
+  );
+}
+
+// Las solicitudes las ven el Administrador y el Recepcionista; el resto del panel, solo el Administrador
+function RutasAdmin() {
+  return (
+    <Routes>
+      <Route path="/solicitudes" element={<SoloPersonal><AdminSolicitudes /></SoloPersonal>} />
+      <Route path="/solicitudes/listado" element={<SoloPersonal><AdminSolicitudes /></SoloPersonal>} />
+      <Route path="/solicitudes/:id" element={<SoloPersonal><AdminSolicitudDetalle /></SoloPersonal>} />
+      <Route path="/*" element={<RutasSoloAdmin />} />
+    </Routes>
   );
 }
 
