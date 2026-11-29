@@ -16,9 +16,9 @@ import { useServicios } from "../../Hooks/useServicios";
 import { HORARIOS } from "../../data/OpcionesReserva";
 import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/MascotasReserva";
 import { obtenerSesion } from "../../utils/sesionAdmin";
-import { guardarCita, obtenerCitasUsuario } from "../../services/citasService";
+import { crearCita } from "../../services/citasService";
 import { listarMascotasDeUsuario } from "../../services/mascotaService";
-import { buscarUsuarioPorCorreo, nombreCompleto } from "../../services/usuarioService";
+import { buscarUsuarioPorCorreo } from "../../services/usuarioService";
 
 const VALORES_INICIALES = {
     mascotaId: '',
@@ -32,13 +32,13 @@ function FormularioReserva(props) {
     const [solicitudEnviada, setSolicitudEnviada] = useState(null);
     const [errorSolicitud, setErrorSolicitud] = useState("");
     const [modalLoginAbierto, setModalLoginAbierto] = useState(false);
+    const [enviando, setEnviando] = useState(false);
 
     const navigate = useNavigate();
     const { servicios } = useServicios();
 
     const sesion = obtenerSesion();
     const usuario = sesion ? buscarUsuarioPorCorreo(sesion.correo) : null;
-    const nombreCliente = usuario ? nombreCompleto(usuario) : (sesion?.nombre ?? '');
     const correoCliente = sesion?.correo || '';
 
     const mascotasCompatibles = sesion
@@ -60,7 +60,7 @@ function FormularioReserva(props) {
          setErrorSolicitud("");
      };
 
-    const manejarSubmit = (e) => {
+    const manejarSubmit = async (e) => {
         e.preventDefault();
 
         if (!sesion) {
@@ -70,40 +70,37 @@ function FormularioReserva(props) {
 
         const erroresValidacion = validarReserva(valores);
         setErrores(erroresValidacion);
+        if (Object.keys(erroresValidacion).length > 0) return;
 
-        if (Object.keys(erroresValidacion).length === 0) {
-            const mascota = mascotasCompatibles.find((m) => m.id === valores.mascotaId);
+        const mascota = mascotasCompatibles.find((m) => m.id === valores.mascotaId);
 
-            const nuevaCita = {
-                correo: correoCliente,
-                nombreCliente,
-                servicioId: props.servicioId,
-                servicio: props.nombreServicio || "Consulta Veterinaria",
-                precio: props.precio,
-                mascotaId: mascota.id,
-                mascota: mascota.nombre,
-                especie: mascota.especie,
-                fecha: valores.fecha,
-                hora: valores.horario
-            };
+        const nuevaCita = {
+            servicioId: props.servicioId,
+            mascotaId: mascota.id,
+            mascota: mascota.nombre,
+            especie: mascota.especie,
+            fecha: valores.fecha,
+            hora: valores.horario
+        };
 
-            const problema = validarSolicitudCita(nuevaCita, {
-                 servicios,
-                 citas: obtenerCitasUsuario(correoCliente),
-             });
-             if (problema) {
-                 setErrorSolicitud(problema);
-                 return;
-             }
+        // Revisiones rápidas antes de llamar al backend (servicio vigente y fecha futura).
+        // Si la mascota ya tiene una cita a esa hora, el backend responde 409
+        const problema = validarSolicitudCita(nuevaCita, { servicios, citas: [] });
+        if (problema) {
+            setErrorSolicitud(problema);
+            return;
+        }
 
-            const resultado = guardarCita(nuevaCita);
-
-            if (resultado.success && resultado.cita) {
-                setSolicitudEnviada(resultado.cita);
-                setValores(VALORES_INICIALES);
-            } else {
-                setErrorSolicitud(resultado.message);
-            }
+        setEnviando(true);
+        try {
+            const cita = await crearCita(nuevaCita);
+            // El precio referencial lo conoce la página del servicio, no la cita
+            setSolicitudEnviada({ ...cita, precio: props.precio });
+            setValores(VALORES_INICIALES);
+        } catch (error) {
+            setErrorSolicitud(error.message);
+        } finally {
+            setEnviando(false);
         }
     };
 
@@ -195,7 +192,11 @@ function FormularioReserva(props) {
                     mensajeError={errores.horario}
                 />
 
-                <Boton texto="Confirmar reserva" tipoBoton="submit" />
+                <Boton
+                    texto={enviando ? "Enviando solicitud..." : "Confirmar reserva"}
+                    tipoBoton="submit"
+                    deshabilitado={enviando}
+                />
             </form>
 
             <ModalConfirmacion

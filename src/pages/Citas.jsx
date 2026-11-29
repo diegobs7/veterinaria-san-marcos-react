@@ -4,50 +4,51 @@ import { useTituloPagina } from '../Hooks/useTituloPagina';
 import TemplateCitas from '../components/templates/TemplateCitas';
 import ListaCitasUsuario from '../components/organisms/ListaCitasUsuarios';
 import ModalConfirmacion from '../components/molecules/ModalConfirmacion';
+import Alerta from '../components/molecules/Alerta';
 import Subtitulo from '../components/atoms/Subtitulo';
+import Parrafo from '../components/atoms/Parrafo';
 
-import { obtenerSesion } from '../utils/sesionAdmin';
-import { obtenerCitasUsuario, cancelarCita } from '../services/citasService';
+import { listarCitas, cancelarCita } from '../services/citasService';
 import { separarCitas } from '../utils/ClasificarCitas';
 
 function Citas() {
     useTituloPagina('Mis Citas');
     const [citas, setCitas] = useState([]);
-    const [sesionActiva, setSesionActiva] = useState(null);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
 
     const [modalAbierto, setModalAbierto] = useState(false);
     const [idCitaSeleccionada, setIdCitaSeleccionada] = useState(null);
 
+    // El backend devuelve solo las citas del dueño que tiene la sesión (lo sabe por el token)
     useEffect(() => {
-        const sesion = obtenerSesion();
-        if (sesion) {
-            setSesionActiva(sesion);
-            cargarCitas(sesion.correo);
-        }
+        listarCitas()
+            .then((lista) => setCitas(lista))
+            .catch((e) => setError(e.message))
+            .finally(() => setCargando(false));
     }, []);
-
-    const cargarCitas = (correo) => {
-        const misCitas = obtenerCitasUsuario(correo);
-        setCitas(misCitas);
-    };
 
     const solicitarCancelacion = (idCita) => {
         setIdCitaSeleccionada(idCita);
         setModalAbierto(true);
     };
 
-    const confirmarCancelacion = () => {
-        if (idCitaSeleccionada) {
-            cancelarCita(idCitaSeleccionada);
-            cargarCitas(sesionActiva.correo);
-            setModalAbierto(false);
-            setIdCitaSeleccionada(null);
-        }
-    };
-
     const cerrarModal = () => {
         setModalAbierto(false);
         setIdCitaSeleccionada(null);
+    };
+
+    const confirmarCancelacion = async () => {
+        if (!idCitaSeleccionada) return;
+        try {
+            await cancelarCita(idCitaSeleccionada);
+            setCitas(await listarCitas());
+            setError('');
+        } catch (e) {
+            setError(e.message);
+        } finally {
+            cerrarModal();
+        }
     };
 
     const { proximas, historial } = separarCitas(citas);
@@ -59,13 +60,23 @@ function Citas() {
                 clasesExtras="text-center text-primary fw-bold mb-5"
             />
 
-            <Subtitulo nivel="h3" texto="Próximas citas" clasesExtras="h4 mb-3" />
-            <ListaCitasUsuario citas={proximas} onCancelar={solicitarCancelacion} />
+            {error && (
+                <Alerta variante="danger" titulo="No se pudieron cargar tus citas." texto={error} clasesExtras="mb-4" />
+            )}
 
-            {historial.length > 0 && (
+            {cargando ? (
+                <Parrafo clasesExtras="text-muted">Cargando tus citas…</Parrafo>
+            ) : (
                 <>
-                    <Subtitulo nivel="h3" texto="Historial" clasesExtras="h4 mt-5 mb-3" />
-                    <ListaCitasUsuario citas={historial} />
+                    <Subtitulo nivel="h3" texto="Próximas citas" clasesExtras="h4 mb-3" />
+                    <ListaCitasUsuario citas={proximas} onCancelar={solicitarCancelacion} />
+
+                    {historial.length > 0 && (
+                        <>
+                            <Subtitulo nivel="h3" texto="Historial" clasesExtras="h4 mt-5 mb-3" />
+                            <ListaCitasUsuario citas={historial} />
+                        </>
+                    )}
                 </>
             )}
 
