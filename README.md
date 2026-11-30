@@ -8,7 +8,7 @@
 
 ## Caso
 
-Veterinaria San Marcos (Forma A) · curso DSY1104 Desarrollo Fullstack II · Parcial 2
+Veterinaria San Marcos (Forma A) · curso DSY1104 Desarrollo Fullstack II · Parcial 3
 
 ## Descripción del caso
 
@@ -166,4 +166,4 @@ Se trabaja con una rama por integrante (`RamaAndres`, `RamaThom`, `RamaDiego`) q
 ## Material complementario
 
 Carpeta de Drive con los documentos del semestre (ERS V2, documento de cobertura y otros):
-https://drive.google.com/drive/folders/134xFPeqdPwCJd2sjJ30z7a-os8IIasWA?usp=sharing
+https://drive.google.com/drive/folders/1XoHdWsXdQcClQxJM8CxnDOYn-IjnEHnn?usp=sharing
