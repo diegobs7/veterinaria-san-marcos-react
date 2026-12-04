@@ -1,13 +1,28 @@
 import { api } from './api';
 import { crearErrorDeApi } from './apiErrores';
-import { aCitaBackend, aCitaFrontend, aEstadoBackend } from '../utils/citaMapper';
+import {
+  aCitaBackend,
+  aCitaFrontend,
+  aEstadoBackend,
+  aReagendarBackend,
+} from '../utils/citaMapper';
 
-// GET /citas: el backend decide qué devuelve según el token
-// (el dueño recibe solo sus citas; el administrador y el recepcionista, todas)
-export async function listarCitas() {
+// GET /citas: dueño ve las suyas; personal ve todas; admin puede filtrar por usuarioId
+export async function listarCitas({ usuarioId } = {}) {
   try {
-    const respuesta = await api.get('/citas');
+    const params = usuarioId != null && usuarioId !== '' ? { usuarioId } : undefined;
+    const respuesta = await api.get('/citas', params ? { params } : undefined);
     return respuesta.data.map(aCitaFrontend);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
+
+// GET /citas/disponibilidad?fecha=YYYY-MM-DD
+export async function obtenerDisponibilidad(fecha) {
+  try {
+    const respuesta = await api.get('/citas/disponibilidad', { params: { fecha } });
+    return respuesta.data;
   } catch (error) {
     throw crearErrorDeApi(error);
   }
@@ -19,6 +34,18 @@ export async function obtenerCitaPorId(id) {
   try {
     const respuesta = await api.get(`/citas/${id}`);
     return aCitaFrontend(respuesta.data);
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw crearErrorDeApi(error);
+  }
+}
+
+// GET /citas/{id}/comprobante
+export async function obtenerComprobanteCita(id) {
+  if (!id) return null;
+  try {
+    const respuesta = await api.get(`/citas/${id}/comprobante`);
+    return respuesta.data;
   } catch (error) {
     if (error.response?.status === 404) return null;
     throw crearErrorDeApi(error);
@@ -39,6 +66,16 @@ export async function crearCita(cita) {
 export async function cambiarEstadoCita(id, estado) {
   try {
     const respuesta = await api.patch(`/citas/${id}/estado`, { estado: aEstadoBackend(estado) });
+    return aCitaFrontend(respuesta.data);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
+
+// PATCH /citas/{id}/reagendar (solo personal). Vuelve a estado Pendiente
+export async function reagendarCita(id, datos) {
+  try {
+    const respuesta = await api.patch(`/citas/${id}/reagendar`, aReagendarBackend(datos));
     return aCitaFrontend(respuesta.data);
   } catch (error) {
     throw crearErrorDeApi(error);
