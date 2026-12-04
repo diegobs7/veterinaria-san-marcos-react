@@ -18,7 +18,7 @@ function TablaItemsCriticos(props) {
                     <table className="table table-sm align-middle mb-0">
                         <thead className="table-light">
                             <tr>
-                                <th>Código</th>
+                                <th className="d-none d-sm-table-cell">Código</th>
                                 <th>Servicio</th>
                                 <th>Duración</th>
                                 <th>Citas</th>
@@ -28,7 +28,7 @@ function TablaItemsCriticos(props) {
                         <tbody>
                             {props.filas.map((s) => (
                                 <tr key={s.id}>
-                                    <td className="text-secondary fw-semibold">#{s.codigo || s.id}</td>
+                                    <td className="d-none d-sm-table-cell text-secondary fw-semibold">#{s.codigo || s.id}</td>
                                     <td>{s.titulo}</td>
                                     <td>{s.duracion}</td>
                                     <td>
