@@ -1,4 +1,4 @@
-import { useState,useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Subtitulo from "../atoms/Subtitulo";
 import Boton from "../atoms/Boton";
@@ -16,7 +16,7 @@ import { useServicios } from "../../Hooks/useServicios";
 import { HORARIOS } from "../../data/OpcionesReserva";
 import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/MascotasReserva";
 import { obtenerSesion } from "../../utils/sesionAdmin";
-import { crearCita } from "../../services/citasService";
+import { crearCita, obtenerDisponibilidad } from "../../services/citasService";
 import { listarMascotasDeUsuario } from "../../services/mascotaService";
 import { verificarSesion } from "../../services/authService";
 
@@ -33,6 +33,8 @@ function FormularioReserva(props) {
     const [errorSolicitud, setErrorSolicitud] = useState("");
     const [modalLoginAbierto, setModalLoginAbierto] = useState(false);
     const [enviando, setEnviando] = useState(false);
+    const [opcionesHorario, setOpcionesHorario] = useState(HORARIOS);
+    const [cargandoHoras, setCargandoHoras] = useState(false);
 
     const navigate = useNavigate();
     const { servicios } = useServicios();
@@ -42,22 +44,46 @@ function FormularioReserva(props) {
     const correoCliente = sesion?.correo || '';
 
     useEffect(() => {
-    if (!sesion) return;
-    let activo = true;
-    verificarSesion()
-        .then((datos) => {
-            if (activo) setPerfil(datos);
-        })
-        .catch(() => {});
-    return () => { activo = false; };
+        if (!sesion) return;
+        let activo = true;
+        verificarSesion()
+            .then((datos) => {
+                if (activo) setPerfil(datos);
+            })
+            .catch(() => {});
+        return () => { activo = false; };
     }, [sesion?.token]);
+
+    useEffect(() => {
+        if (!valores.fecha) {
+            setOpcionesHorario(HORARIOS);
+            return;
+        }
+        let activo = true;
+        setCargandoHoras(true);
+        obtenerDisponibilidad(valores.fecha)
+            .then((disp) => {
+                if (!activo) return;
+                const libres = Array.isArray(disp?.disponibles) ? disp.disponibles : [];
+                setOpcionesHorario(libres.map((h) => ({ valor: h, texto: h })));
+            })
+            .catch(() => {
+                if (activo) setOpcionesHorario(HORARIOS);
+            })
+            .finally(() => {
+                if (activo) setCargandoHoras(false);
+            });
+        return () => { activo = false; };
+    }, [valores.fecha]);
 
     const mascotasCompatibles = sesion
         ? filtrarMascotasCompatibles(listarMascotasDeUsuario(sesion.correo), props.especies)
         : [];
 
     const manejarCambio = (campo) => (e) => {
-        setValores({ ...valores, [campo]: e.target.value });
+        const actualizado = { ...valores, [campo]: e.target.value };
+        if (campo === "fecha") actualizado.horario = "";
+        setValores(actualizado);
         setErrores({ ...errores, [campo]: "" });
     };
 
@@ -68,8 +94,8 @@ function FormularioReserva(props) {
     };
 
     const manejarReintentarError = () => {
-         setErrorSolicitud("");
-     };
+        setErrorSolicitud("");
+    };
 
     const manejarSubmit = async (e) => {
         e.preventDefault();
@@ -83,7 +109,7 @@ function FormularioReserva(props) {
         setErrores(erroresValidacion);
         if (Object.keys(erroresValidacion).length > 0) return;
 
-        const mascota = mascotasCompatibles.find((m) => m.id === valores.mascotaId);
+        const mascota = mascotasCompatibles.find((m) => String(m.id) === String(valores.mascotaId));
 
         const nuevaCita = {
             servicioId: props.servicioId,
@@ -94,8 +120,6 @@ function FormularioReserva(props) {
             hora: valores.horario
         };
 
-        // Revisiones rápidas antes de llamar al backend (servicio vigente y fecha futura).
-        // Si la mascota ya tiene una cita a esa hora, el backend responde 409
         const problema = validarSolicitudCita(nuevaCita, { servicios, citas: [] });
         if (problema) {
             setErrorSolicitud(problema);
@@ -105,7 +129,6 @@ function FormularioReserva(props) {
         setEnviando(true);
         try {
             const cita = await crearCita(nuevaCita);
-            // El precio referencial lo conoce la página del servicio, no la cita
             setSolicitudEnviada({ ...cita, precio: props.precio });
             setValores(VALORES_INICIALES);
         } catch (error) {
@@ -125,12 +148,12 @@ function FormularioReserva(props) {
     };
 
     if (errorSolicitud) {
-         return (
-             <ErrorSolicitud
-                 mensaje={errorSolicitud}
-                 onReintentar={manejarReintentarError}
-             />
-         );
+        return (
+            <ErrorSolicitud
+                mensaje={errorSolicitud}
+                onReintentar={manejarReintentarError}
+            />
+        );
     }
 
     if (solicitudEnviada) {
@@ -194,9 +217,13 @@ function FormularioReserva(props) {
 
                 <CampoSelector
                     id="hora-cita"
-                    textoLabel="Hora preferida"
-                    textoDefecto="Selecciona una hora"
-                    opciones={HORARIOS}
+                    textoLabel={cargandoHoras ? "Hora preferida (consultando bloques...)" : "Hora preferida"}
+                    textoDefecto={
+                        valores.fecha && opcionesHorario.length === 0
+                            ? "Sin bloques disponibles para este día"
+                            : "Selecciona una hora"
+                    }
+                    opciones={opcionesHorario}
                     value={valores.horario}
                     onChange={manejarCambio("horario")}
                     error={errores.horario}

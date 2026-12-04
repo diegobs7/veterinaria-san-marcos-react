@@ -7,6 +7,7 @@ const VARIANTES_ESTADO = {
   confirmada: 'success',
   cancelada: 'danger',
   pendiente: 'warning',
+  completada: 'primary',
 };
 
 function TablaSolicitudesAdmin(props) {
@@ -72,7 +73,7 @@ function TablaSolicitudesAdmin(props) {
                     <Badge variante={varianteBadge} texto={estadoActual} clasesExtras="px-2 py-1" />
                   </td>
                   <td className="px-3 text-end">
-                    <div className="d-flex justify-content-end gap-1">
+                    <div className="d-flex justify-content-end flex-wrap gap-1">
                       <Enlace
                         to={`/admin/solicitudes/${cita.id}`}
                         texto="Ver ficha"
@@ -86,6 +87,16 @@ function TablaSolicitudesAdmin(props) {
                           texto="Confirmar"
                           onClick={() => props.onConfirmar(cita.id)}
                           clasesExtras="btn-sm text-white"
+                        />
+                      )}
+
+                      {(esPendiente || esConfirmada) && props.onSolicitarReagendar && (
+                        <Boton
+                          tipoBoton="button"
+                          variante="outline-secondary"
+                          texto="Reagendar"
+                          onClick={() => props.onSolicitarReagendar(cita)}
+                          clasesExtras="btn-sm"
                         />
                       )}
 
