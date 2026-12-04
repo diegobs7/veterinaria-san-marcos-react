@@ -47,7 +47,7 @@ function AdminReportes() {
 
             <div className="row g-4 mb-4">
                 <div className="col-12 col-lg-7">
-                    <TablaDemandaServicios filas={reporte ? demandaPorServicio(reporte.porServicio, servicios) : []} />
+                    <TablaDemandaServicios filas={reporte ? demandaPorServicio(reporte.porServicio, servicios) : null} />
                 </div>
                 <div className="col-12 col-lg-5">
                     <PerfilAdministrador

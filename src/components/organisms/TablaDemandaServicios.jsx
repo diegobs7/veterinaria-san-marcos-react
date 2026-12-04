@@ -6,7 +6,9 @@ function TablaDemandaServicios(props) {
     return (
         <div className="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
             <Subtitulo nivel="h3" texto="Demanda por servicio" clasesExtras="h5 fw-bold mb-3" />
-            {props.filas.length === 0 ? (
+            {props.filas === null ? (
+                <Parrafo clasesExtras="text-muted mb-0">Sin datos disponibles por ahora.</Parrafo>
+            ) : props.filas.length === 0 ? (
                 <Parrafo clasesExtras="text-muted mb-0">No hay citas en este período.</Parrafo>
             ) : (
                 <div className="table-responsive">
