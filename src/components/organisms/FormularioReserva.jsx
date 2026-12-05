@@ -1,4 +1,4 @@
-import { useState,useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Subtitulo from "../atoms/Subtitulo";
 import Boton from "../atoms/Boton";
@@ -13,11 +13,10 @@ import DatoResumen from "../molecules/DatoResumen";
 import validarReserva from "../../utils/validaciones/ValidarReserva";
 import { validarSolicitudCita } from "../../utils/solicitudes";
 import { useServicios } from "../../Hooks/useServicios";
-import { HORARIOS } from "../../data/OpcionesReserva";
 import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/MascotasReserva";
 import { obtenerSesion } from "../../utils/sesionAdmin";
-import { crearCita } from "../../services/citasService";
-import { listarMascotasDeUsuario } from "../../services/mascotaService";
+import { crearCita, obtenerDisponibilidad } from "../../services/citasService";
+import { listarMascotas } from "../../services/mascotaService";
 import { verificarSesion } from "../../services/authService";
 
 const VALORES_INICIALES = {
@@ -33,6 +32,12 @@ function FormularioReserva(props) {
     const [errorSolicitud, setErrorSolicitud] = useState("");
     const [modalLoginAbierto, setModalLoginAbierto] = useState(false);
     const [enviando, setEnviando] = useState(false);
+    // Las horas vienen solo del backend (GET /citas/disponibilidad): no hay lista de respaldo,
+    // porque una hora que el backend no ofrece sería rechazada al agendar
+    const [opcionesHorario, setOpcionesHorario] = useState([]);
+    const [cargandoHoras, setCargandoHoras] = useState(false);
+    const [mascotasUsuario, setMascotasUsuario] = useState([]);
+    const [cargandoMascotas, setCargandoMascotas] = useState(false);
 
     const navigate = useNavigate();
     const { servicios } = useServicios();
@@ -42,22 +47,73 @@ function FormularioReserva(props) {
     const correoCliente = sesion?.correo || '';
 
     useEffect(() => {
-    if (!sesion) return;
-    let activo = true;
-    verificarSesion()
-        .then((datos) => {
-            if (activo) setPerfil(datos);
-        })
-        .catch(() => {});
-    return () => { activo = false; };
+        if (!sesion) return;
+        let activo = true;
+        verificarSesion()
+            .then((datos) => {
+                if (activo) setPerfil(datos);
+            })
+            .catch(() => {});
+        return () => { activo = false; };
     }, [sesion?.token]);
 
+    useEffect(() => {
+        if (!sesion) {
+            setMascotasUsuario([]);
+            return;
+        }
+        let activo = true;
+        setCargandoMascotas(true);
+        listarMascotas()
+            .then((lista) => {
+                if (activo) setMascotasUsuario(lista);
+            })
+            .catch(() => {
+                if (activo) setMascotasUsuario([]);
+            })
+            .finally(() => {
+                if (activo) setCargandoMascotas(false);
+            });
+        return () => { activo = false; };
+    }, [sesion?.token]);
+
+    useEffect(() => {
+        if (!valores.fecha || !sesion) {
+            setOpcionesHorario([]);
+            return;
+        }
+        let activo = true;
+        setCargandoHoras(true);
+        obtenerDisponibilidad(valores.fecha)
+            .then((disp) => {
+                if (!activo) return;
+                const libres = Array.isArray(disp?.disponibles) ? disp.disponibles : [];
+                setOpcionesHorario(libres.map((h) => ({ valor: h, texto: h })));
+            })
+            .catch(() => {
+                if (activo) setOpcionesHorario([]);
+            })
+            .finally(() => {
+                if (activo) setCargandoHoras(false);
+            });
+        return () => { activo = false; };
+    }, [valores.fecha, sesion?.token]);
+
     const mascotasCompatibles = sesion
-        ? filtrarMascotasCompatibles(listarMascotasDeUsuario(sesion.correo), props.especies)
+        ? filtrarMascotasCompatibles(mascotasUsuario, props.especies)
         : [];
 
+    const textoDefectoHora = () => {
+        if (!sesion) return "Inicia sesión para ver los horarios";
+        if (!valores.fecha) return "Selecciona primero una fecha";
+        if (opcionesHorario.length === 0) return "Sin bloques disponibles para este día";
+        return "Selecciona una hora";
+    };
+
     const manejarCambio = (campo) => (e) => {
-        setValores({ ...valores, [campo]: e.target.value });
+        const actualizado = { ...valores, [campo]: e.target.value };
+        if (campo === "fecha") actualizado.horario = "";
+        setValores(actualizado);
         setErrores({ ...errores, [campo]: "" });
     };
 
@@ -68,8 +124,8 @@ function FormularioReserva(props) {
     };
 
     const manejarReintentarError = () => {
-         setErrorSolicitud("");
-     };
+        setErrorSolicitud("");
+    };
 
     const manejarSubmit = async (e) => {
         e.preventDefault();
@@ -83,19 +139,21 @@ function FormularioReserva(props) {
         setErrores(erroresValidacion);
         if (Object.keys(erroresValidacion).length > 0) return;
 
-        const mascota = mascotasCompatibles.find((m) => m.id === valores.mascotaId);
+        const mascota = mascotasCompatibles.find((m) => String(m.id) === String(valores.mascotaId));
+        if (!mascota) {
+            setErrorSolicitud("Selecciona una mascota válida registrada en tu cuenta.");
+            return;
+        }
 
         const nuevaCita = {
             servicioId: props.servicioId,
-            mascotaId: mascota.id,
+            mascotaId: Number(mascota.id),
             mascota: mascota.nombre,
             especie: mascota.especie,
             fecha: valores.fecha,
             hora: valores.horario
         };
 
-        // Revisiones rápidas antes de llamar al backend (servicio vigente y fecha futura).
-        // Si la mascota ya tiene una cita a esa hora, el backend responde 409
         const problema = validarSolicitudCita(nuevaCita, { servicios, citas: [] });
         if (problema) {
             setErrorSolicitud(problema);
@@ -105,7 +163,6 @@ function FormularioReserva(props) {
         setEnviando(true);
         try {
             const cita = await crearCita(nuevaCita);
-            // El precio referencial lo conoce la página del servicio, no la cita
             setSolicitudEnviada({ ...cita, precio: props.precio });
             setValores(VALORES_INICIALES);
         } catch (error) {
@@ -125,12 +182,12 @@ function FormularioReserva(props) {
     };
 
     if (errorSolicitud) {
-         return (
-             <ErrorSolicitud
-                 mensaje={errorSolicitud}
-                 onReintentar={manejarReintentarError}
-             />
-         );
+        return (
+            <ErrorSolicitud
+                mensaje={errorSolicitud}
+                onReintentar={manejarReintentarError}
+            />
+        );
     }
 
     if (solicitudEnviada) {
@@ -166,7 +223,7 @@ function FormularioReserva(props) {
 
                 <CampoSelector
                     id="mascota-cita"
-                    textoLabel="Mascota"
+                    textoLabel={cargandoMascotas ? "Mascota (cargando...)" : "Mascota"}
                     textoDefecto="Selecciona una mascota"
                     opciones={crearOpcionesMascotas(mascotasCompatibles)}
                     value={valores.mascotaId}
@@ -175,7 +232,7 @@ function FormularioReserva(props) {
                     mensajeError={errores.mascotaId}
                 />
 
-                {sesion && mascotasCompatibles.length === 0 && (
+                {sesion && !cargandoMascotas && mascotasCompatibles.length === 0 && (
                     <Parrafo clasesExtras="text-muted small mb-3">
                         No tienes mascotas registradas compatibles con este servicio.{" "}
                         <Enlace to="/perfil" texto="Agrega una desde tu perfil" />
@@ -194,9 +251,9 @@ function FormularioReserva(props) {
 
                 <CampoSelector
                     id="hora-cita"
-                    textoLabel="Hora preferida"
-                    textoDefecto="Selecciona una hora"
-                    opciones={HORARIOS}
+                    textoLabel={cargandoHoras ? "Hora preferida (consultando bloques...)" : "Hora preferida"}
+                    textoDefecto={textoDefectoHora()}
+                    opciones={opcionesHorario}
                     value={valores.horario}
                     onChange={manejarCambio("horario")}
                     error={errores.horario}

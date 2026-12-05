@@ -25,13 +25,14 @@ function AdminUsuarioHistorial() {
 
     useEffect(() => {
         setCargando(true);
+        // El backend entrega solo las citas de este usuario (GET /citas?usuarioId=..., solo administrador)
         Promise.all([
             buscarUsuarioPorId(id).catch(() => null),
-            listarCitas().catch(() => []),
+            listarCitas({ usuarioId: id }).catch(() => []),
         ])
-            .then(([usuarioEncontrado, todasLasCitas]) => {
+            .then(([usuarioEncontrado, citasDelUsuario]) => {
                 setUsuario(usuarioEncontrado);
-                setCitas(todasLasCitas);
+                setCitas(citasDelUsuario);
             })
             .finally(() => setCargando(false));
     }, [id]);
@@ -55,8 +56,6 @@ function AdminUsuarioHistorial() {
         );
     }
 
-    const historialCitas = citas.filter((c) => c.correo === usuario.correo);
-
     return (
         <TemplateAdmin>
             <EncabezadoAdmin
@@ -78,7 +77,7 @@ function AdminUsuarioHistorial() {
                 </div>
             </div>
 
-            {historialCitas.length === 0 ? (
+            {citas.length === 0 ? (
                 <div className="alert alert-light border text-center py-4 rounded-4 shadow-sm">
                     <Parrafo clasesExtras="text-muted">Este usuario aún no registra solicitudes ni citas médicas.</Parrafo>
                 </div>
@@ -88,7 +87,7 @@ function AdminUsuarioHistorial() {
                         <table className="table table-hover align-middle mb-0">
                             <thead className="table-light">
                                 <tr>
-                                    <th className="py-3 px-3">ID</th>
+                                    <th className="py-3 px-3">Código</th>
                                     <th className="py-3">Mascota</th>
                                     <th className="py-3">Servicio</th>
                                     <th className="py-3">Fecha y Hora</th>
@@ -97,15 +96,15 @@ function AdminUsuarioHistorial() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {historialCitas.map((cita) => {
+                                {citas.map((cita) => {
                                     const estado = cita.estado || 'Pendiente';
                                     const variante = VARIANTES_ESTADO[estado.toLowerCase()] || 'warning';
                                     return (
                                         <tr key={cita.id}>
-                                            <td className="px-3 fw-semibold text-secondary">#{cita.id}</td>
-                                            <td>{cita.mascota || cita.nombreMascota} ({cita.especie})</td>
+                                            <td className="px-3 fw-semibold text-secondary">{cita.codigo || `#${cita.id}`}</td>
+                                            <td>{cita.mascota} ({cita.especie})</td>
                                             <td className="fw-medium text-primary">{cita.servicio}</td>
-                                            <td>{cita.fecha} - {cita.hora || cita.horario}</td>
+                                            <td>{cita.fecha} - {cita.hora}</td>
                                             <td>
                                                 <Badge variante={variante} texto={estado} />
                                             </td>

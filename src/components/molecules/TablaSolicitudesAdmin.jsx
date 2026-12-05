@@ -7,8 +7,10 @@ const VARIANTES_ESTADO = {
   confirmada: 'success',
   cancelada: 'danger',
   pendiente: 'warning',
+  completada: 'primary',
 };
 
+// "Borrar" solo aparece si la página pasa onEliminar: el backend permite eliminar citas solo al administrador
 function TablaSolicitudesAdmin(props) {
   const solicitudes = props.solicitudes || [];
 
@@ -72,7 +74,7 @@ function TablaSolicitudesAdmin(props) {
                     <Badge variante={varianteBadge} texto={estadoActual} clasesExtras="px-2 py-1" />
                   </td>
                   <td className="px-3 text-end">
-                    <div className="d-flex justify-content-end gap-1">
+                    <div className="d-flex justify-content-end flex-wrap gap-1">
                       <Enlace
                         to={`/admin/solicitudes/${cita.id}`}
                         texto="Ver ficha"
@@ -89,6 +91,16 @@ function TablaSolicitudesAdmin(props) {
                         />
                       )}
 
+                      {(esPendiente || esConfirmada) && props.onSolicitarReagendar && (
+                        <Boton
+                          tipoBoton="button"
+                          variante="outline-secondary"
+                          texto="Reagendar"
+                          onClick={() => props.onSolicitarReagendar(cita)}
+                          clasesExtras="btn-sm"
+                        />
+                      )}
+
                       {(esPendiente || esConfirmada) && (
                         <Boton
                           tipoBoton="button"
@@ -99,13 +111,15 @@ function TablaSolicitudesAdmin(props) {
                         />
                       )}
 
-                      <Boton
-                        tipoBoton="button"
-                        variante="outline-danger"
-                        texto="Borrar"
-                        onClick={() => props.onEliminar(cita.id)}
-                        clasesExtras="btn-sm"
-                      />
+                      {props.onEliminar && (
+                        <Boton
+                          tipoBoton="button"
+                          variante="outline-danger"
+                          texto="Borrar"
+                          onClick={() => props.onEliminar(cita.id)}
+                          clasesExtras="btn-sm"
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>

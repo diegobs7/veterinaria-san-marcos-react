@@ -24,6 +24,11 @@ function ListaCitasUsuarios(props) {
 
                         <div className="bg-primary bg-opacity-10 p-4 border-bottom border-primary border-opacity-10 d-flex justify-content-between align-items-start">
                             <div>
+                                {cita.codigo && (
+                                    <span className="badge bg-white text-primary border mb-1">
+                                        {cita.codigo}
+                                    </span>
+                                )}
                                 <Parrafo clasesExtras="text-primary fw-bold mb-1 small text-uppercase">
                                     {cita.servicio}
                                 </Parrafo>
@@ -54,15 +59,26 @@ function ListaCitasUsuarios(props) {
                                 </div>
                             </div>
 
-                            {props.onCancelar && (
-                                <Boton
-                                    tipoBoton="button"
-                                    variante="outline-danger"
-                                    clasesExtras="w-100 fw-bold rounded-pill"
-                                    texto="Cancelar cita"
-                                    onClick={() => props.onCancelar(cita.id)}
-                                />
-                            )}
+                            <div className="d-flex flex-column gap-2">
+                                {props.onVerComprobante && (
+                                    <Boton
+                                        tipoBoton="button"
+                                        variante="outline-primary"
+                                        clasesExtras="w-100 fw-bold rounded-pill"
+                                        texto="Ver comprobante"
+                                        onClick={() => props.onVerComprobante(cita.id)}
+                                    />
+                                )}
+                                {props.onCancelar && (
+                                    <Boton
+                                        tipoBoton="button"
+                                        variante="outline-danger"
+                                        clasesExtras="w-100 fw-bold rounded-pill"
+                                        texto="Cancelar cita"
+                                        onClick={() => props.onCancelar(cita.id)}
+                                    />
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
