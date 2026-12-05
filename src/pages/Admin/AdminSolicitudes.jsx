@@ -16,12 +16,12 @@ import {
   eliminarCita,
   obtenerDisponibilidad,
 } from '../../services/citasService';
-import { HORARIOS } from '../../data/OpcionesReserva';
 import { obtenerSesion } from '../../utils/sesionAdmin';
 
 function AdminSolicitudes() {
   useTituloPagina('Gestión de Solicitudes');
 
+  // Solo el administrador filtra por usuario y borra citas; la recepcionista confirma, reagenda y cancela
   const esAdmin = obtenerSesion()?.rol === 'Administrador';
   const [solicitudes, setSolicitudes] = useState([]);
   const [filtro, setFiltro] = useState('todas');
@@ -44,7 +44,8 @@ function AdminSolicitudes() {
     fecha: '',
     hora: '',
   });
-  const [horasReagendar, setHorasReagendar] = useState(HORARIOS);
+  // Solo las horas que informa el backend: una hora fuera de los bloques de atención sería rechazada
+  const [horasReagendar, setHorasReagendar] = useState([]);
 
   const cargarSolicitudes = (uid = usuarioIdFiltro) => {
     setCargando(true);
@@ -62,7 +63,10 @@ function AdminSolicitudes() {
   }, []);
 
   useEffect(() => {
-    if (!reagendarModal.abierto || !reagendarModal.fecha) return;
+    if (!reagendarModal.abierto || !reagendarModal.fecha) {
+      setHorasReagendar([]);
+      return;
+    }
     let activo = true;
     obtenerDisponibilidad(reagendarModal.fecha)
       .then((disp) => {
@@ -71,7 +75,7 @@ function AdminSolicitudes() {
         setHorasReagendar(libres.map((h) => ({ valor: h, texto: h })));
       })
       .catch(() => {
-        if (activo) setHorasReagendar(HORARIOS);
+        if (activo) setHorasReagendar([]);
       });
     return () => { activo = false; };
   }, [reagendarModal.abierto, reagendarModal.fecha]);
@@ -94,7 +98,7 @@ function AdminSolicitudes() {
       abierto: true,
       cita,
       fecha: cita.fecha || '',
-      hora: cita.hora || '',
+      hora: '',
     });
   };
 
@@ -165,7 +169,8 @@ function AdminSolicitudes() {
       <div className="mb-4">
         <Subtitulo nivel="h2" texto="Gestión de Citas" clasesExtras="h4 fw-bold text-dark mb-1" />
         <Parrafo clasesExtras="text-muted">
-          Revisa las citas agendadas, confírmalas, reagéndalas, cancélalas o elimina registros obsoletos.
+          Revisa las citas agendadas, confírmalas, reagéndalas o cancélalas.
+          {esAdmin && ' También puedes eliminar registros obsoletos.'}
         </Parrafo>
       </div>
 
@@ -247,7 +252,7 @@ function AdminSolicitudes() {
         onConfirmar={manejarConfirmar}
         onSolicitarReagendar={abrirModalReagendar}
         onSolicitarCancelacion={abrirModalCancelar}
-        onEliminar={abrirModalEliminar}
+        onEliminar={esAdmin ? abrirModalEliminar : undefined}
       />
 
       <ModalConfirmacion
@@ -286,7 +291,11 @@ function AdminSolicitudes() {
                   <CampoSelector
                     id="reagendar-hora"
                     textoLabel="Nuevo bloque horario"
-                    textoDefecto="Selecciona una hora disponible"
+                    textoDefecto={
+                      reagendarModal.fecha && horasReagendar.length === 0
+                        ? 'Sin bloques disponibles para esta fecha'
+                        : 'Selecciona una hora disponible'
+                    }
                     opciones={horasReagendar}
                     value={reagendarModal.hora}
                     onChange={(e) => setReagendarModal({ ...reagendarModal, hora: e.target.value })}

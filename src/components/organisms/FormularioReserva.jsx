@@ -13,7 +13,6 @@ import DatoResumen from "../molecules/DatoResumen";
 import validarReserva from "../../utils/validaciones/ValidarReserva";
 import { validarSolicitudCita } from "../../utils/solicitudes";
 import { useServicios } from "../../Hooks/useServicios";
-import { HORARIOS } from "../../data/OpcionesReserva";
 import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/MascotasReserva";
 import { obtenerSesion } from "../../utils/sesionAdmin";
 import { crearCita, obtenerDisponibilidad } from "../../services/citasService";
@@ -33,7 +32,9 @@ function FormularioReserva(props) {
     const [errorSolicitud, setErrorSolicitud] = useState("");
     const [modalLoginAbierto, setModalLoginAbierto] = useState(false);
     const [enviando, setEnviando] = useState(false);
-    const [opcionesHorario, setOpcionesHorario] = useState(HORARIOS);
+    // Las horas vienen solo del backend (GET /citas/disponibilidad): no hay lista de respaldo,
+    // porque una hora que el backend no ofrece sería rechazada al agendar
+    const [opcionesHorario, setOpcionesHorario] = useState([]);
     const [cargandoHoras, setCargandoHoras] = useState(false);
     const [mascotasUsuario, setMascotasUsuario] = useState([]);
     const [cargandoMascotas, setCargandoMascotas] = useState(false);
@@ -77,8 +78,8 @@ function FormularioReserva(props) {
     }, [sesion?.token]);
 
     useEffect(() => {
-        if (!valores.fecha) {
-            setOpcionesHorario(HORARIOS);
+        if (!valores.fecha || !sesion) {
+            setOpcionesHorario([]);
             return;
         }
         let activo = true;
@@ -90,17 +91,24 @@ function FormularioReserva(props) {
                 setOpcionesHorario(libres.map((h) => ({ valor: h, texto: h })));
             })
             .catch(() => {
-                if (activo) setOpcionesHorario(HORARIOS);
+                if (activo) setOpcionesHorario([]);
             })
             .finally(() => {
                 if (activo) setCargandoHoras(false);
             });
         return () => { activo = false; };
-    }, [valores.fecha]);
+    }, [valores.fecha, sesion?.token]);
 
     const mascotasCompatibles = sesion
         ? filtrarMascotasCompatibles(mascotasUsuario, props.especies)
         : [];
+
+    const textoDefectoHora = () => {
+        if (!sesion) return "Inicia sesión para ver los horarios";
+        if (!valores.fecha) return "Selecciona primero una fecha";
+        if (opcionesHorario.length === 0) return "Sin bloques disponibles para este día";
+        return "Selecciona una hora";
+    };
 
     const manejarCambio = (campo) => (e) => {
         const actualizado = { ...valores, [campo]: e.target.value };
@@ -244,11 +252,7 @@ function FormularioReserva(props) {
                 <CampoSelector
                     id="hora-cita"
                     textoLabel={cargandoHoras ? "Hora preferida (consultando bloques...)" : "Hora preferida"}
-                    textoDefecto={
-                        valores.fecha && opcionesHorario.length === 0
-                            ? "Sin bloques disponibles para este día"
-                            : "Selecciona una hora"
-                    }
+                    textoDefecto={textoDefectoHora()}
                     opciones={opcionesHorario}
                     value={valores.horario}
                     onChange={manejarCambio("horario")}
