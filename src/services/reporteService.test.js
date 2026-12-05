@@ -6,7 +6,7 @@ vi.mock('./api', () => ({
 }))
 
 import { api } from './api'
-import { obtenerReporteAtenciones } from './reporteService'
+import { obtenerReporteAtenciones, obtenerPacientesNuevos } from './reporteService'
 
 const RESPUESTA = {
     desde: '2026-11-01',
@@ -54,6 +54,37 @@ const RESPUESTA = {
 
         await expect(obtenerReporteAtenciones('2026-11-01', '2026-12-31')).rejects.toThrow(
         'No fue posible contactar la API',
+        )
+    })
+})
+
+
+describe('obtenerPacientesNuevos', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('pide los pacientes nuevos con las fechas como parámetros', async () => {
+        api.get.mockResolvedValue({
+        data: { desde: '2026-12-01', hasta: '2026-12-31', total: 1, porEspecie: [{ especie: 'perro', total: 1 }] },
+        })
+
+        const resultado = await obtenerPacientesNuevos('2026-12-01', '2026-12-31')
+
+        expect(api.get).toHaveBeenCalledWith('/reportes/pacientes-nuevos', {
+        params: { desde: '2026-12-01', hasta: '2026-12-31' },
+        })
+        expect(resultado.total).toBe(1)
+        expect(resultado.porEspecie[0].especie).toBe('perro')
+    })
+
+    it('muestra el mensaje del backend cuando el período es inválido (400)', async () => {
+        api.get.mockRejectedValue({
+        response: { status: 400, data: { message: "La fecha 'desde' no puede ser posterior a 'hasta'" } },
+        })
+
+        await expect(obtenerPacientesNuevos('2026-12-31', '2026-12-01')).rejects.toThrow(
+        "La fecha 'desde' no puede ser posterior a 'hasta'",
         )
     })
 })

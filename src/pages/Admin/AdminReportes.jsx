@@ -4,12 +4,15 @@ import Alerta from '../../components/molecules/Alerta';
 import FiltroPeriodoReporte from '../../components/organisms/FiltroPeriodoReporte';
 import TarjetasEstadoReporte from '../../components/organisms/TarjetasEstadoReporte';
 import TablaDemandaServicios from '../../components/organisms/TablaDemandaServicios';
+import TarjetaPacientesNuevos from '../../components/organisms/TarjetaPacientesNuevos';
 import TablaItemsCriticos from '../../components/organisms/TablaItemsCriticos';
 import PerfilAdministrador from '../../components/organisms/PerfilAdministrador';
 import { useTituloPagina } from '../../Hooks/useTituloPagina';
 import { useServicios } from '../../Hooks/useServicios';
-import { useReporteAtenciones } from '../../Hooks/useReporteAtenciones';
+import { usePeriodoReporte } from '../../Hooks/usePeriodoReporte';
+import { useReportePorPeriodo } from '../../Hooks/useReportePorPeriodo';
 import { useTotalUsuarios } from '../../Hooks/useTotalUsuarios';
+import { obtenerReporteAtenciones, obtenerPacientesNuevos } from '../../services/reporteService';
 import { obtenerSesion } from '../../utils/sesionAdmin';
 import { demandaPorServicio } from '../../utils/demandaServicios';
 import { itemsCriticos, DURACION_CRITICA_MIN } from '../../utils/itemsCriticos';
@@ -20,15 +23,18 @@ function AdminReportes() {
     const { servicios } = useServicios();
     const totalUsuarios = useTotalUsuarios();
     const sesion = obtenerSesion();
-    const {
-        valores, onCambio, manejarSubmit, reporte, cargando, errorPeriodo, errorCarga,
-    } = useReporteAtenciones();
+    const { valores, periodo, onCambio, manejarSubmit, errorPeriodo } = usePeriodoReporte();
+    const atenciones = useReportePorPeriodo(obtenerReporteAtenciones, periodo);
+    const pacientes = useReportePorPeriodo(obtenerPacientesNuevos, periodo);
+
+    const reporte = atenciones.datos;
+    const errorCarga = atenciones.error || pacientes.error;
 
     return (
         <TemplateAdmin>
             <EncabezadoAdmin
                 titulo="Reportes del Sistema y Perfil"
-                descripcion="Métricas operativas de citas por período, catálogo de servicios y datos del administrador activo."
+                descripcion="Métricas operativas de citas y pacientes nuevos por período, catálogo de servicios y datos del administrador activo."
             />
 
             <FiltroPeriodoReporte
@@ -36,7 +42,7 @@ function AdminReportes() {
                 onCambio={onCambio}
                 manejarSubmit={manejarSubmit}
                 mensajeError={errorPeriodo}
-                cargando={cargando}
+                cargando={atenciones.cargando || pacientes.cargando}
             />
 
             {errorCarga && (
@@ -50,6 +56,20 @@ function AdminReportes() {
                     <TablaDemandaServicios filas={reporte ? demandaPorServicio(reporte.porServicio, servicios) : null} />
                 </div>
                 <div className="col-12 col-lg-5">
+                    <TarjetaPacientesNuevos reporte={pacientes.datos} />
+                </div>
+            </div>
+
+            <div className="row g-4">
+                <div className="col-12 col-lg-7">
+                    {reporte && (
+                        <TablaItemsCriticos
+                            filas={itemsCriticos(servicios, reporte.porServicio)}
+                            duracionCriticaMin={DURACION_CRITICA_MIN}
+                        />
+                    )}
+                </div>
+                <div className="col-12 col-lg-5">
                     <PerfilAdministrador
                         nombre={sesion?.nombre || 'Administrador'}
                         correo={sesion?.correo || 'Sin sesión'}
@@ -58,13 +78,6 @@ function AdminReportes() {
                     />
                 </div>
             </div>
-
-            {reporte && (
-                <TablaItemsCriticos
-                    filas={itemsCriticos(servicios, reporte.porServicio)}
-                    duracionCriticaMin={DURACION_CRITICA_MIN}
-                />
-            )}
         </TemplateAdmin>
     );
 }
