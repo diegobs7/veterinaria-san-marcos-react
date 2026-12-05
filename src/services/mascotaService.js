@@ -1,38 +1,83 @@
-const CLAVE = "mascotas";
+import { api } from './api';
+import { crearErrorDeApi } from './apiErrores';
 
-function leer() {
-    try {
-        return JSON.parse(localStorage.getItem(CLAVE)) ?? [];
-    } catch {
-        return [];
-    }
+function normalizarSexoFrontend(sexo) {
+  if (!sexo) return '';
+  const limpio = String(sexo).trim().toLowerCase();
+  if (limpio === 'macho' || limpio === 'hembra') return limpio;
+  return limpio;
 }
 
-function guardar(lista) {
-    localStorage.setItem(CLAVE, JSON.stringify(lista));
+function normalizarSexoBackend(sexo) {
+  if (!sexo) return null;
+  const limpio = String(sexo).trim().toLowerCase();
+  if (limpio === 'macho') return 'Macho';
+  if (limpio === 'hembra') return 'Hembra';
+  return String(sexo).trim();
 }
 
-export function registrarMascota(datos) {
-    const nueva = {
-        ...datos,
-        id: `m${Date.now()}`,
-    };
-
-    guardar([...leer(), nueva]);
-    return nueva;
+function aMascotaFrontend(m) {
+  return {
+    id: String(m.id),
+    duenoId: m.duenoId != null ? String(m.duenoId) : '',
+    nombre: m.nombre ?? '',
+    especie: String(m.especie ?? '').trim().toLowerCase(),
+    raza: m.raza ?? '',
+    sexo: normalizarSexoFrontend(m.sexo),
+    fechaNacimiento: m.fechaNacimiento ?? '',
+    esterilizada: m.esterilizada ? 'si' : 'no',
+    comentario: m.comentario ?? '',
+  };
 }
 
-export function listarMascotasDeUsuario(correo) {
-    const buscado = correo.trim().toLowerCase();
-    return leer().filter((m) => m.correoDueno.toLowerCase() === buscado);
+function aMascotaBackend(datos) {
+  const nombreLimpio = String(datos.nombre ?? datos.nombreMascota ?? '').trim();
+  const especieLimpia = String(datos.especie ?? '').trim();
+  const razaLimpia = String(datos.raza ?? '').trim();
+  const comentarioLimpio = String(datos.comentario ?? '').trim();
+
+  const esterilizadaBool =
+    typeof datos.esterilizada === 'boolean'
+      ? datos.esterilizada
+      : String(datos.esterilizada ?? '').toLowerCase() === 'si';
+
+  return {
+    nombre: nombreLimpio,
+    especie: especieLimpia ? especieLimpia.charAt(0).toUpperCase() + especieLimpia.slice(1).toLowerCase() : '',
+    raza: razaLimpia || null,
+    sexo: normalizarSexoBackend(datos.sexo),
+    fechaNacimiento: datos.fechaNacimiento || null,
+    esterilizada: esterilizadaBool,
+    comentario: comentarioLimpio || null,
+  };
 }
 
-export function actualizarDatosDueno(correo, cambios) {
-    const buscado = correo.trim().toLowerCase();
+// GET /mascotas: devuelve las mascotas del usuario autenticado desde el backend
+export async function listarMascotas() {
+  try {
+    const respuesta = await api.get('/mascotas');
+    return respuesta.data.map(aMascotaFrontend);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
 
-    guardar(
-        leer().map((m) =>
-            m.correoDueno.toLowerCase() === buscado ? { ...m, ...cambios } : m
-        )
-    );
+// Mantiene compatibilidad si algún llamador pasa correo o no pasa argumentos
+export async function listarMascotasDeUsuario() {
+  return listarMascotas();
+}
+
+// POST /mascotas: crea una mascota en la base de datos del backend
+export async function registrarMascota(datos) {
+  try {
+    const respuesta = await api.post('/mascotas', aMascotaBackend(datos));
+    return aMascotaFrontend(respuesta.data);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
+
+// Mantenida por compatibilidad con el flujo de edición de perfil
+export function actualizarDatosDueno() {
+  return undefined;
 }

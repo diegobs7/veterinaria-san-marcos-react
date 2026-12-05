@@ -6,8 +6,7 @@ import { useTituloPagina } from '../Hooks/useTituloPagina';
 import { obtenerSesion } from '../utils/sesionAdmin';
 import { buscarUsuarioPorId, editarUsuario } from '../services/usuarioService';
 import {
-    actualizarDatosDueno,
-    listarMascotasDeUsuario,
+    listarMascotas,
     registrarMascota
 } from '../services/mascotaService';
 import validarPerfil, { validarFoto } from '../utils/validaciones/ValidarPerfil';
@@ -63,9 +62,24 @@ function Perfil() {
             .catch(() => setMensajePerfil('No se pudieron cargar tus datos. Intenta de nuevo en un momento.'));
     }, [idSesion]);
 
-    const [mascotas, setMascotas] = useState(() =>
-        sesion ? listarMascotasDeUsuario(sesion.correo) : []
-    );
+    const [mascotas, setMascotas] = useState([]);
+
+    useEffect(() => {
+        if (!idSesion) {
+            setMascotas([]);
+            return;
+        }
+        let activo = true;
+        listarMascotas()
+            .then((lista) => {
+                if (activo) setMascotas(lista);
+            })
+            .catch(() => {
+                if (activo) setMascotas([]);
+            });
+        return () => { activo = false; };
+    }, [idSesion]);
+
     const [mostrarFormularioMascota, setMostrarFormularioMascota] = useState(false);
     const [valoresMascota, setValoresMascota] = useState(VALORES_INICIALES_MASCOTA);
     const [erroresMascota, setErroresMascota] = useState({});
@@ -134,8 +148,7 @@ function Perfil() {
                 direccion: valores.direccion.trim(),
             }, usuario.tipo);
             setUsuario(actualizado);
-            actualizarDatosDueno(usuario.correo, { telefonoDueno: valores.telefono.trim() });
-            setMascotas(listarMascotasDeUsuario(usuario.correo));
+            setMascotas(await listarMascotas());
             setMensajePerfil('Tus datos se guardaron correctamente.');
         } catch (error) {
             setMensajePerfil(error.message);
@@ -157,30 +170,31 @@ function Perfil() {
         setMensajeMascota('');
     };
 
-    const manejarSubmitMascota = (e) => {
+    const manejarSubmitMascota = async (e) => {
         e.preventDefault();
 
         const nuevosErrores = validarMascota(valoresMascota);
         setErroresMascota(nuevosErrores);
 
         if (Object.keys(nuevosErrores).length === 0) {
-            registrarMascota({
-                correoDueno: usuario.correo.trim(),
-                rutDueno: (usuario.rut ?? '').trim(),
-                telefonoDueno: valores.telefono.trim(),
-                nombre: valoresMascota.nombreMascota.trim(),
-                especie: valoresMascota.especie,
-                raza: valoresMascota.raza.trim(),
-                sexo: valoresMascota.sexo,
-                fechaNacimiento: valoresMascota.fechaNacimiento,
-                comentario: valoresMascota.comentario.trim(),
-                esterilizada: valoresMascota.esterilizada,
-            });
+            try {
+                await registrarMascota({
+                    nombre: valoresMascota.nombreMascota.trim(),
+                    especie: valoresMascota.especie,
+                    raza: valoresMascota.raza.trim(),
+                    sexo: valoresMascota.sexo,
+                    fechaNacimiento: valoresMascota.fechaNacimiento,
+                    comentario: valoresMascota.comentario.trim(),
+                    esterilizada: valoresMascota.esterilizada,
+                });
 
-            setMascotas(listarMascotasDeUsuario(usuario.correo));
-            setValoresMascota(VALORES_INICIALES_MASCOTA);
-            setMostrarFormularioMascota(false);
-            setMensajeMascota('Mascota registrada correctamente.');
+                setMascotas(await listarMascotas());
+                setValoresMascota(VALORES_INICIALES_MASCOTA);
+                setMostrarFormularioMascota(false);
+                setMensajeMascota('Mascota registrada correctamente.');
+            } catch (error) {
+                setMensajeMascota(error.message);
+            }
         } else {
             setMensajeMascota('');
         }

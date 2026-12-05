@@ -17,7 +17,7 @@ import { HORARIOS } from "../../data/OpcionesReserva";
 import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/MascotasReserva";
 import { obtenerSesion } from "../../utils/sesionAdmin";
 import { crearCita, obtenerDisponibilidad } from "../../services/citasService";
-import { listarMascotasDeUsuario } from "../../services/mascotaService";
+import { listarMascotas } from "../../services/mascotaService";
 import { verificarSesion } from "../../services/authService";
 
 const VALORES_INICIALES = {
@@ -35,6 +35,8 @@ function FormularioReserva(props) {
     const [enviando, setEnviando] = useState(false);
     const [opcionesHorario, setOpcionesHorario] = useState(HORARIOS);
     const [cargandoHoras, setCargandoHoras] = useState(false);
+    const [mascotasUsuario, setMascotasUsuario] = useState([]);
+    const [cargandoMascotas, setCargandoMascotas] = useState(false);
 
     const navigate = useNavigate();
     const { servicios } = useServicios();
@@ -51,6 +53,26 @@ function FormularioReserva(props) {
                 if (activo) setPerfil(datos);
             })
             .catch(() => {});
+        return () => { activo = false; };
+    }, [sesion?.token]);
+
+    useEffect(() => {
+        if (!sesion) {
+            setMascotasUsuario([]);
+            return;
+        }
+        let activo = true;
+        setCargandoMascotas(true);
+        listarMascotas()
+            .then((lista) => {
+                if (activo) setMascotasUsuario(lista);
+            })
+            .catch(() => {
+                if (activo) setMascotasUsuario([]);
+            })
+            .finally(() => {
+                if (activo) setCargandoMascotas(false);
+            });
         return () => { activo = false; };
     }, [sesion?.token]);
 
@@ -77,7 +99,7 @@ function FormularioReserva(props) {
     }, [valores.fecha]);
 
     const mascotasCompatibles = sesion
-        ? filtrarMascotasCompatibles(listarMascotasDeUsuario(sesion.correo), props.especies)
+        ? filtrarMascotasCompatibles(mascotasUsuario, props.especies)
         : [];
 
     const manejarCambio = (campo) => (e) => {
@@ -110,10 +132,14 @@ function FormularioReserva(props) {
         if (Object.keys(erroresValidacion).length > 0) return;
 
         const mascota = mascotasCompatibles.find((m) => String(m.id) === String(valores.mascotaId));
+        if (!mascota) {
+            setErrorSolicitud("Selecciona una mascota válida registrada en tu cuenta.");
+            return;
+        }
 
         const nuevaCita = {
             servicioId: props.servicioId,
-            mascotaId: mascota.id,
+            mascotaId: Number(mascota.id),
             mascota: mascota.nombre,
             especie: mascota.especie,
             fecha: valores.fecha,
@@ -189,7 +215,7 @@ function FormularioReserva(props) {
 
                 <CampoSelector
                     id="mascota-cita"
-                    textoLabel="Mascota"
+                    textoLabel={cargandoMascotas ? "Mascota (cargando...)" : "Mascota"}
                     textoDefecto="Selecciona una mascota"
                     opciones={crearOpcionesMascotas(mascotasCompatibles)}
                     value={valores.mascotaId}
@@ -198,7 +224,7 @@ function FormularioReserva(props) {
                     mensajeError={errores.mascotaId}
                 />
 
-                {sesion && mascotasCompatibles.length === 0 && (
+                {sesion && !cargandoMascotas && mascotasCompatibles.length === 0 && (
                     <Parrafo clasesExtras="text-muted small mb-3">
                         No tienes mascotas registradas compatibles con este servicio.{" "}
                         <Enlace to="/perfil" texto="Agrega una desde tu perfil" />
