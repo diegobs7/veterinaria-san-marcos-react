@@ -3,6 +3,7 @@ import { crearErrorDeApi } from './apiErrores';
 import {
   aCitaBackend,
   aCitaFrontend,
+  aComprobanteFrontend,
   aEstadoBackend,
   aReagendarBackend,
 } from '../utils/citaMapper';
@@ -40,12 +41,12 @@ export async function obtenerCitaPorId(id) {
   }
 }
 
-// GET /citas/{id}/comprobante
+// GET /citas/{id}/comprobante. null si no existe
 export async function obtenerComprobanteCita(id) {
   if (!id) return null;
   try {
     const respuesta = await api.get(`/citas/${id}/comprobante`);
-    return respuesta.data;
+    return aComprobanteFrontend(respuesta.data);
   } catch (error) {
     if (error.response?.status === 404) return null;
     throw crearErrorDeApi(error);
@@ -63,6 +64,7 @@ export async function crearCita(cita) {
 }
 
 // PATCH /citas/{id}/estado. 409 si el horario ya está ocupado por otra cita confirmada
+// o si el cambio de estado no está permitido (por ejemplo, cancelar una cita completada)
 export async function cambiarEstadoCita(id, estado) {
   try {
     const respuesta = await api.patch(`/citas/${id}/estado`, { estado: aEstadoBackend(estado) });

@@ -12,6 +12,7 @@ import Boton from '../components/atoms/Boton';
 
 import { listarCitas, cancelarCita, obtenerComprobanteCita } from '../services/citasService';
 import { separarCitas } from '../utils/ClasificarCitas';
+import { formatearPrecio } from '../utils/precios';
 
 function Citas() {
     useTituloPagina('Mis Citas');
@@ -73,7 +74,7 @@ function Citas() {
             />
 
             {error && (
-                <Alerta variante="danger" titulo="No se pudieron cargar tus citas." texto={error} clasesExtras="mb-4" />
+                <Alerta variante="danger" titulo="No se pudo completar la acción." texto={error} clasesExtras="mb-4" />
             )}
 
             {cargando ? (
@@ -126,11 +127,26 @@ function Citas() {
                                     />
                                 </div>
                                 <div className="modal-body py-3">
+                                    <DatoResumen
+                                        etiqueta="Emitido:"
+                                        valor={
+                                            comprobante.fechaEmision
+                                                ? new Date(comprobante.fechaEmision).toLocaleString('es-CL')
+                                                : '—'
+                                        }
+                                    />
                                     <DatoResumen etiqueta="Dueño:" valor={comprobante.dueno || '—'} />
                                     <DatoResumen etiqueta="Mascota:" valor={`${comprobante.mascota || '—'} (${comprobante.especie || '—'})`} />
                                     <DatoResumen etiqueta="Servicio:" valor={comprobante.servicio || '—'} />
                                     <DatoResumen etiqueta="Fecha:" valor={comprobante.fecha || '—'} />
                                     <DatoResumen etiqueta="Hora:" valor={comprobante.hora || '—'} />
+                                    {comprobante.descuento > 0 && (
+                                        <DatoResumen etiqueta="Descuento:" valor={`${comprobante.descuento}%`} />
+                                    )}
+                                    <DatoResumen
+                                        etiqueta="Total:"
+                                        valor={comprobante.precio != null ? formatearPrecio(comprobante.precio) : '—'}
+                                    />
                                     <DatoResumen etiqueta="Estado:" valor={comprobante.estado || '—'} />
                                 </div>
                                 <div className="modal-footer border-0 bg-light rounded-bottom-4">

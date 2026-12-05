@@ -24,6 +24,15 @@ export function aCitaFrontend(respuesta) {
   };
 }
 
+// El comprobante llega con el estado en mayúsculas (PENDIENTE); la página lo muestra como "Pendiente".
+// precio ya viene con el descuento aplicado; descuento es null si el servicio no estaba en oferta
+export function aComprobanteFrontend(respuesta) {
+  return {
+    ...respuesta,
+    estado: ESTADOS_PAGINA[respuesta.estado] ?? respuesta.estado,
+  };
+}
+
 export function aCitaBackend(cita) {
   const rawMascotaId = cita.mascotaId ?? cita.mascota?.id;
   return {
