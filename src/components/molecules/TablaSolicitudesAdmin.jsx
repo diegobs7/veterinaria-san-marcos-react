@@ -10,6 +10,7 @@ const VARIANTES_ESTADO = {
   completada: 'primary',
 };
 
+// "Borrar" solo aparece si la página pasa onEliminar: el backend permite eliminar citas solo al administrador
 function TablaSolicitudesAdmin(props) {
   const solicitudes = props.solicitudes || [];
 
@@ -110,13 +111,15 @@ function TablaSolicitudesAdmin(props) {
                         />
                       )}
 
-                      <Boton
-                        tipoBoton="button"
-                        variante="outline-danger"
-                        texto="Borrar"
-                        onClick={() => props.onEliminar(cita.id)}
-                        clasesExtras="btn-sm"
-                      />
+                      {props.onEliminar && (
+                        <Boton
+                          tipoBoton="button"
+                          variante="outline-danger"
+                          texto="Borrar"
+                          onClick={() => props.onEliminar(cita.id)}
+                          clasesExtras="btn-sm"
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>
