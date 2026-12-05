@@ -23,7 +23,7 @@ function TarjetaPacientesNuevos(props) {
                         <ul className="list-unstyled mb-0">
                             {props.reporte.porEspecie.map((fila) => (
                                 <li key={fila.especie} className="d-flex justify-content-between align-items-center py-1">
-                                    <Badge variante="secondary" texto={fila.especie} />
+                                    <Badge clasesExtras="text-capitalize" variante="secondary" texto={fila.especie} />
                                     <span className="fw-bold">{fila.total}</span>
                                 </li>
                             ))}
