@@ -25,3 +25,13 @@ export function aReporteAtenciones(respuesta) {
         })),
     };
 }
+
+// Pacientes nuevos: el total y cuántas mascotas nuevas hay de cada especie
+export function aPacientesNuevos(respuesta) {
+    return {
+        desde: respuesta.desde,
+        hasta: respuesta.hasta,
+        total: respuesta.total,
+        porEspecie: respuesta.porEspecie.map((e) => ({ especie: e.especie, total: e.total })),
+    };
+}
