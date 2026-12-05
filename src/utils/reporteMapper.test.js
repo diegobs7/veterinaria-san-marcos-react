@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { aReporteAtenciones } from './reporteMapper'
+import { aReporteAtenciones, aPacientesNuevos } from './reporteMapper'
 
 const RESPUESTA = {
     desde: '2026-11-01',
@@ -42,5 +42,37 @@ const RESPUESTA = {
 
         expect(reporte.porEstado).toEqual({ pendientes: 0, confirmadas: 0, canceladas: 0, completadas: 0 })
         expect(reporte.porServicio).toEqual([])
+    })
+})
+
+
+describe('aPacientesNuevos', () => {
+    it('conserva el total y el desglose por especie', () => {
+        const resultado = aPacientesNuevos({
+        desde: '2026-12-01',
+        hasta: '2026-12-31',
+        total: 3,
+        porEspecie: [
+            { especie: 'perro', total: 2 },
+            { especie: 'gato', total: 1 },
+        ],
+        })
+
+        expect(resultado).toEqual({
+        desde: '2026-12-01',
+        hasta: '2026-12-31',
+        total: 3,
+        porEspecie: [
+            { especie: 'perro', total: 2 },
+            { especie: 'gato', total: 1 },
+        ],
+        })
+    })
+
+    it('devuelve una lista vacía cuando no hay mascotas nuevas', () => {
+        const resultado = aPacientesNuevos({ desde: '2027-01-01', hasta: '2027-01-31', total: 0, porEspecie: [] })
+
+        expect(resultado.total).toBe(0)
+        expect(resultado.porEspecie).toEqual([])
     })
 })
