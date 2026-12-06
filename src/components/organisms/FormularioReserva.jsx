@@ -15,6 +15,7 @@ import { validarSolicitudCita } from "../../utils/solicitudes";
 import { useServicios } from "../../Hooks/useServicios";
 import { filtrarMascotasCompatibles, crearOpcionesMascotas } from "../../utils/MascotasReserva";
 import { obtenerSesion } from "../../utils/sesionAdmin";
+import { fechaDeHoy } from "../../utils/fechaHoy";
 import { crearCita, obtenerDisponibilidad } from "../../services/citasService";
 import { listarMascotas } from "../../services/mascotaService";
 import { verificarSesion } from "../../services/authService";
@@ -243,6 +244,7 @@ function FormularioReserva(props) {
                     id="fecha-cita"
                     textoLabel="Fecha preferida"
                     tipo="date"
+                    min={fechaDeHoy()}
                     value={valores.fecha}
                     onChange={manejarCambio("fecha")}
                     error={errores.fecha}
