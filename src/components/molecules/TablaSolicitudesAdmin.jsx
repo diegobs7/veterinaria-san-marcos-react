@@ -11,6 +11,7 @@ const VARIANTES_ESTADO = {
 };
 
 // "Borrar" solo aparece si la página pasa onEliminar: el backend permite eliminar citas solo al administrador
+// Bajo 992 px solo se ven Cliente y Acciones; el resto de los datos se muestra bajo el nombre del cliente
 function TablaSolicitudesAdmin(props) {
   const solicitudes = props.solicitudes || [];
 
@@ -31,10 +32,10 @@ function TablaSolicitudesAdmin(props) {
           <thead className="table-light">
             <tr>
               <th className="py-3 px-3">Cliente</th>
-              <th className="py-3">Mascota</th>
-              <th className="py-3">Servicio</th>
-              <th className="py-3">Fecha y Hora</th>
-              <th className="py-3">Estado</th>
+              <th className="py-3 d-none d-lg-table-cell">Mascota</th>
+              <th className="py-3 d-none d-lg-table-cell">Servicio</th>
+              <th className="py-3 d-none d-lg-table-cell">Fecha y Hora</th>
+              <th className="py-3 d-none d-lg-table-cell">Estado</th>
               <th className="py-3 px-3 text-end">Acciones</th>
             </tr>
           </thead>
@@ -52,10 +53,27 @@ function TablaSolicitudesAdmin(props) {
                       {cita.cliente || cita.nombreCliente || cita.correo || 'Usuario'}
                     </div>
                     {cita.correo && (
-                      <small className="text-muted d-block">{cita.correo}</small>
+                      <small className="text-muted d-block text-break">{cita.correo}</small>
                     )}
+                    <div className="d-lg-none small mt-2">
+                      <div>
+                        <span className="fw-semibold text-dark">{cita.mascota || cita.nombreMascota || 'Mascota'}</span>
+                        {cita.especie && (
+                          <span className="badge bg-light text-secondary border ms-2">
+                            {cita.especie}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-primary fw-medium">
+                        {cita.servicio || 'Atención médica'}
+                      </div>
+                      <div className="text-muted">
+                        {cita.fecha || 'Sin fecha'} {cita.hora || cita.horario || ''}
+                      </div>
+                      <Badge variante={varianteBadge} texto={estadoActual} clasesExtras="px-2 py-1 mt-1" />
+                    </div>
                   </td>
-                  <td>
+                  <td className="d-none d-lg-table-cell">
                     <span className="fw-semibold text-dark">{cita.mascota || cita.nombreMascota || 'Mascota'}</span>
                     {cita.especie && (
                       <span className="badge bg-light text-secondary border ms-2">
@@ -63,18 +81,18 @@ function TablaSolicitudesAdmin(props) {
                       </span>
                     )}
                   </td>
-                  <td className="text-primary fw-medium">
+                  <td className="text-primary fw-medium d-none d-lg-table-cell">
                     {cita.servicio || 'Atención médica'}
                   </td>
-                  <td>
+                  <td className="d-none d-lg-table-cell">
                     <div className="fw-bold">{cita.fecha || 'Sin fecha'}</div>
                     <small className="text-muted">{cita.hora || cita.horario || ''}</small>
                   </td>
-                  <td>
+                  <td className="d-none d-lg-table-cell">
                     <Badge variante={varianteBadge} texto={estadoActual} clasesExtras="px-2 py-1" />
                   </td>
                   <td className="px-3 text-end">
-                    <div className="d-flex justify-content-end flex-wrap gap-1">
+                    <div className="d-grid d-lg-flex justify-content-lg-end flex-lg-wrap gap-1">
                       <Enlace
                         to={`/admin/solicitudes/${cita.id}`}
                         texto="Ver ficha"
