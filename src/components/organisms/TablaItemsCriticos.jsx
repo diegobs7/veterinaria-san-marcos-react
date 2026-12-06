@@ -5,7 +5,7 @@ import Enlace from '../atoms/Enlace';
 
 function TablaItemsCriticos(props) {
     return (
-        <div className="card border-0 shadow-sm rounded-4 bg-white p-4">
+        <div className="card border-0 shadow-sm rounded-4 bg-white p-3 p-sm-4">
             <Subtitulo nivel="h3" texto="Ítems críticos (cupos limitados / sin rotación)" clasesExtras="h5 fw-bold mb-2" />
             <Parrafo clasesExtras="text-muted small mb-3">
                 Servicios de {props.duracionCriticaMin} min o más, que ocupan el box por más tiempo,
@@ -20,7 +20,7 @@ function TablaItemsCriticos(props) {
                             <tr>
                                 <th className="d-none d-sm-table-cell">Código</th>
                                 <th>Servicio</th>
-                                <th>Duración</th>
+                                <th className="d-none d-sm-table-cell">Duración</th>
                                 <th>Citas</th>
                                 <th className="text-end">Acción</th>
                             </tr>
@@ -29,8 +29,11 @@ function TablaItemsCriticos(props) {
                             {props.filas.map((s) => (
                                 <tr key={s.id}>
                                     <td className="d-none d-sm-table-cell text-secondary fw-semibold">#{s.codigo || s.id}</td>
-                                    <td>{s.titulo}</td>
-                                    <td>{s.duracion}</td>
+                                    <td>
+                                        {s.titulo}
+                                        <span className="d-block d-sm-none small text-muted">{s.duracion}</span>
+                                    </td>
+                                    <td className="d-none d-sm-table-cell">{s.duracion}</td>
                                     <td>
                                         <Badge variante={s.solicitudes === 0 ? 'warning' : 'info'} texto={`${s.solicitudes} citas`} />
                                     </td>

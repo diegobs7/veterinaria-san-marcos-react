@@ -73,9 +73,9 @@ function AdminServicioListado() {
                         <table className="table table-hover align-middle mb-0">
                             <thead className="table-light">
                                 <tr>
-                                    <th className="py-3 px-3">Código</th>
-                                    <th className="py-3">Nombre del servicio</th>
-                                    <th className="py-3">Categoría</th>
+                                    <th className="py-3 px-3 d-none d-sm-table-cell">Código</th>
+                                    <th className="py-3 ps-3 ps-sm-0">Nombre del servicio</th>
+                                    <th className="py-3 d-none d-sm-table-cell">Categoría</th>
                                     <th className="py-3">Precio</th>
                                     <th className="py-3 px-3 text-end">Acciones</th>
                                 </tr>
@@ -83,16 +83,19 @@ function AdminServicioListado() {
                             <tbody>
                                 {servicios.map((s) => (
                                     <tr key={s.id}>
-                                        <td className="px-3 fw-semibold text-secondary">#{s.codigo}</td>
-                                        <td className="fw-medium text-dark">{s.titulo}</td>
-                                        <td>
+                                        <td className="px-3 fw-semibold text-secondary d-none d-sm-table-cell">#{s.codigo}</td>
+                                        <td className="fw-medium text-dark ps-3 ps-sm-0">
+                                            {s.titulo}
+                                            <span className="d-block d-sm-none small text-muted fw-normal">{s.categoria}</span>
+                                        </td>
+                                        <td className="d-none d-sm-table-cell">
                                             <span className="badge bg-light text-secondary border px-2 py-1">
                                                 {s.categoria}
                                             </span>
                                         </td>
                                         <td className="fw-bold text-primary">{formatearPrecio(s.precio)}</td>
                                         <td className="px-3 text-end">
-                                            <div className="d-flex justify-content-end gap-1">
+                                            <div className="d-flex flex-column flex-sm-row justify-content-end gap-1">
                                                 <Enlace
                                                     to={`/admin/servicios/${s.id}/editar`}
                                                     texto="Editar"
