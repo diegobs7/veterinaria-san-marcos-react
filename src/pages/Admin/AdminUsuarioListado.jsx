@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
-import TemplateAdmin from '../../components/templates/TemplateAdmin';
-import Enlace from '../../components/atoms/Enlace';
-import Boton from '../../components/atoms/Boton';
-import Parrafo from '../../components/atoms/Parrafo';
-import EncabezadoAdmin from '../../components/molecules/EncabezadoAdmin';
-import ModalConfirmacion from '../../components/molecules/ModalConfirmacion';
-import { useTituloPagina } from '../../Hooks/useTituloPagina';
+import { useState, useEffect } from "react";
+import TemplateAdmin from "../../components/templates/TemplateAdmin";
+import Enlace from "../../components/atoms/Enlace";
+import Boton from "../../components/atoms/Boton";
+import Parrafo from "../../components/atoms/Parrafo";
+import EncabezadoAdmin from "../../components/molecules/EncabezadoAdmin";
+import ModalConfirmacion from "../../components/molecules/ModalConfirmacion";
+import { useTituloPagina } from "../../Hooks/useTituloPagina";
 import {
   listarUsuarios,
   nombreCompleto,
@@ -13,43 +13,49 @@ import {
   desactivarUsuario,
   reactivarUsuario,
   eliminarUsuario,
-} from '../../services/usuarioService';
-import { obtenerSesion } from '../../utils/sesionAdmin';
+} from "../../services/usuarioService";
+import { obtenerSesion } from "../../utils/sesionAdmin";
 
 // Textos del modal según la acción: desactivar (reversible) o eliminar (permanente)
 const TEXTOS_MODAL = {
   desactivar: {
-    titulo: 'Desactivar cuenta de usuario',
-    pregunta: '¿Deseas desactivar a',
-    aviso: 'Ya no podrá iniciar sesión, pero puedes reactivarla después.',
-    confirmar: 'Sí, desactivar cuenta',
+    titulo: "Desactivar cuenta de usuario",
+    pregunta: "¿Deseas desactivar a",
+    aviso: "Ya no podrá iniciar sesión, pero puedes reactivarla después.",
+    confirmar: "Sí, desactivar cuenta",
   },
   eliminar: {
-    titulo: 'Eliminar cuenta de usuario',
-    pregunta: '¿Deseas eliminar permanentemente a',
-    aviso: 'Esta acción no se puede deshacer.',
-    confirmar: 'Sí, eliminar cuenta',
+    titulo: "Eliminar cuenta de usuario",
+    pregunta: "¿Deseas eliminar permanentemente a",
+    aviso: "Esta acción no se puede deshacer.",
+    confirmar: "Sí, eliminar cuenta",
   },
 };
 
 function AdminUsuarioListado() {
-  useTituloPagina('Listado de usuarios');
+  useTituloPagina("Listado de usuarios");
 
   const [usuarios, setUsuarios] = useState([]);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
-  const [modal, setModal] = useState({ abierto: false, usuario: null, accion: 'desactivar' });
+  const [error, setError] = useState("");
+  const [modal, setModal] = useState({
+    abierto: false,
+    usuario: null,
+    accion: "desactivar",
+  });
 
   const sesionActual = obtenerSesion();
 
   const cargarUsuarios = async () => {
     setCargando(true);
-    setError('');
+    setError("");
     try {
       const lista = await listarUsuarios();
       setUsuarios(lista);
     } catch {
-      setError('No se pudieron cargar los usuarios. Revisa tu conexión e intenta de nuevo.');
+      setError(
+        "No se pudieron cargar los usuarios. Revisa tu conexión e intenta de nuevo.",
+      );
     } finally {
       setCargando(false);
     }
@@ -64,13 +70,13 @@ function AdminUsuarioListado() {
   };
 
   const cerrarModal = () => {
-    setModal({ abierto: false, usuario: null, accion: 'desactivar' });
+    setModal({ abierto: false, usuario: null, accion: "desactivar" });
   };
 
   const confirmarAccion = async () => {
     if (!modal.usuario) return;
     try {
-      if (modal.accion === 'eliminar') {
+      if (modal.accion === "eliminar") {
         await eliminarUsuario(modal.usuario.id);
       } else {
         await desactivarUsuario(modal.usuario.id);
@@ -108,19 +114,30 @@ function AdminUsuarioListado() {
           texto="+ Nuevo usuario"
           clasesExtras="btn btn-primary text-white"
         />
-        <span className="text-muted small">Total: {usuarios.length} cuentas</span>
+        <span className="text-muted small">
+          Total: {usuarios.length} cuentas
+        </span>
       </div>
 
       {cargando ? (
-        <Parrafo clasesExtras="text-muted text-center py-5">Cargando usuarios...</Parrafo>
+        <Parrafo clasesExtras="text-muted text-center py-5">
+          Cargando usuarios...
+        </Parrafo>
       ) : error ? (
         <div className="alert alert-danger text-center py-4 rounded-4">
           <Parrafo clasesExtras="mb-3">{error}</Parrafo>
-          <Boton tipoBoton="button" variante="outline-danger" texto="Reintentar" onClick={cargarUsuarios} />
+          <Boton
+            tipoBoton="button"
+            variante="outline-danger"
+            texto="Reintentar"
+            onClick={cargarUsuarios}
+          />
         </div>
       ) : usuarios.length === 0 ? (
         <div className="alert alert-light border text-center py-5 rounded-4 shadow-sm">
-          <Parrafo clasesExtras="text-muted">No hay usuarios registrados en el sistema.</Parrafo>
+          <Parrafo clasesExtras="text-muted">
+            No hay usuarios registrados en el sistema.
+          </Parrafo>
         </div>
       ) : (
         <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
@@ -129,40 +146,52 @@ function AdminUsuarioListado() {
               <thead className="table-light">
                 <tr>
                   <th className="py-3 px-3">Nombre</th>
-                  <th className="py-3">Correo</th>
-                  <th className="py-3">Rol / Tipo</th>
-                  <th className="py-3">Región</th>
+                  <th className="py-3 d-none d-lg-table-cell">Correo</th>
+                  <th className="py-3 d-none d-lg-table-cell">Rol / Tipo</th>
+                  <th className="py-3 d-none d-xl-table-cell">Región</th>
                   <th className="py-3 px-3 text-end">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {usuarios.map((u) => {
                   const rol = tipoDeUsuario(u);
-                  const esAdministrador = rol === 'Administrador';
+                  const esAdministrador = rol === "Administrador";
                   const esMiSesion = sesionActual?.id === u.id;
                   const esProtegido = esAdministrador || esMiSesion;
 
                   return (
                     <tr key={u.id}>
                       <td className="px-3 fw-medium text-dark">
-                        {nombreCompleto(u) || 'Sin nombre'}
-                        {!u.activo && <span className="badge bg-secondary ms-2">Inactivo</span>}
+                        {nombreCompleto(u) || "Sin nombre"}
+                        {!u.activo && (
+                          <span className="badge bg-secondary ms-2">
+                            Inactivo
+                          </span>
+                        )}
+                        <span className="d-block d-lg-none small text-muted fw-normal text-break">
+                          {u.correo}
+                        </span>
+                        <span className="d-block d-lg-none small text-muted fw-normal">
+                          {rol}
+                        </span>
                       </td>
-                      <td>{u.correo}</td>
-                      <td>
+                      <td className="d-none d-lg-table-cell">{u.correo}</td>
+                      <td className="d-none d-lg-table-cell">
                         <span
                           className={`badge ${
-                            rol === 'Administrador'
-                              ? 'bg-primary text-white'
-                              : 'bg-light text-secondary border'
+                            rol === "Administrador"
+                              ? "bg-primary text-white"
+                              : "bg-light text-secondary border"
                           } px-2 py-1`}
                         >
                           {rol}
                         </span>
                       </td>
-                      <td>{u.region || 'No registrada'}</td>
+                      <td className="d-none d-xl-table-cell">
+                        {u.region || "No registrada"}
+                      </td>
                       <td className="px-3 text-end">
-                        <div className="d-flex justify-content-end gap-1">
+                        <div className="d-flex flex-column flex-lg-row justify-content-end gap-1">
                           <Enlace
                             to={`/admin/usuarios/${u.id}/editar`}
                             texto="Editar"
@@ -177,7 +206,7 @@ function AdminUsuarioListado() {
 
                           {esProtegido ? (
                             <span
-                              className="badge bg-light text-muted border px-2 py-1 align-self-center"
+                              className="badge bg-light text-muted border px-2 py-1 align-self-end align-self-lg-center"
                               title="No es posible desactivar ni eliminar a un Administrador ni tu propia cuenta"
                             >
                               Protegido
@@ -187,7 +216,7 @@ function AdminUsuarioListado() {
                               tipoBoton="button"
                               variante="outline-danger"
                               texto="Desactivar"
-                              onClick={() => abrirModal(u, 'desactivar')}
+                              onClick={() => abrirModal(u, "desactivar")}
                               clasesExtras="btn-sm"
                             />
                           ) : (
@@ -204,7 +233,7 @@ function AdminUsuarioListado() {
                                 tipoBoton="button"
                                 variante="danger"
                                 texto="Eliminar"
-                                onClick={() => abrirModal(u, 'eliminar')}
+                                onClick={() => abrirModal(u, "eliminar")}
                                 clasesExtras="btn-sm"
                               />
                             </>

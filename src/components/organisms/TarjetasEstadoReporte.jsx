@@ -16,7 +16,7 @@ function TarjetasEstadoReporte(props) {
     return (
         <div className="row g-3 mb-4">
             {TARJETAS.map((tarjeta) => (
-                <div key={tarjeta.clave} className="col-12 col-sm-6 col-lg">
+                <div key={tarjeta.clave} className={`${tarjeta.clave === 'total' ? 'col-12' : 'col-6'} col-sm-6 col-lg`}> 
                     <div className="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
                         <Parrafo clasesExtras="text-muted small text-uppercase fw-bold">{tarjeta.titulo}</Parrafo>
                         <Subtitulo
