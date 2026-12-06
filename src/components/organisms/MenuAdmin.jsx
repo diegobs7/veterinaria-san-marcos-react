@@ -6,6 +6,7 @@ import { obtenerSesion } from '../../utils/sesionAdmin'
 const ENLACES_ADMIN = [
     { to: '/admin', texto: 'Inicio', end: true, soloAdmin: true },
     { to: '/admin/solicitudes', texto: 'Solicitudes' },
+    { to: '/admin/mascotas', texto: 'Mascotas' },
     { to: '/admin/servicios', texto: 'Servicios', soloAdmin: true },
     { to: '/admin/usuarios', texto: 'Usuarios', soloAdmin: true },
     { to: '/admin/reportes', texto: 'Reportes', soloAdmin: true },
@@ -14,10 +15,8 @@ const ENLACES_ADMIN = [
 ];
 
 function MenuAdmin(props) {
-    // En pantallas chicas el menú parte cerrado para no empujar el contenido hacia abajo
     const [abierto, setAbierto] = useState(false);
 
-    // El Recepcionista solo ve las opciones que no son exclusivas del Administrador
     const esAdministrador = obtenerSesion()?.rol === 'Administrador';
     const enlaces = ENLACES_ADMIN.filter((enlace) => !enlace.soloAdmin || esAdministrador);
 
