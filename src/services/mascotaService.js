@@ -52,7 +52,6 @@ function aMascotaBackend(datos) {
   };
 }
 
-// GET /mascotas: devuelve las mascotas del usuario autenticado desde el backend
 export async function listarMascotas() {
   try {
     const respuesta = await api.get('/mascotas');
@@ -62,22 +61,20 @@ export async function listarMascotas() {
   }
 }
 
-// Mantiene compatibilidad si algún llamador pasa correo o no pasa argumentos
 export async function listarMascotasDeUsuario() {
   return listarMascotas();
 }
 
-// POST /mascotas: crea una mascota en la base de datos del backend
-export async function registrarMascota(datos) {
+export async function registrarMascota(datos, token) {
   try {
-    const respuesta = await api.post('/mascotas', aMascotaBackend(datos));
+    const config = token ? { headers: { Authorization: 'Bearer ' + token } } : undefined;
+    const respuesta = await api.post('/mascotas', aMascotaBackend(datos), config);
     return aMascotaFrontend(respuesta.data);
   } catch (error) {
     throw crearErrorDeApi(error);
   }
 }
 
-// Mantenida por compatibilidad con el flujo de edición de perfil
 export function actualizarDatosDueno() {
   return undefined;
 }

@@ -39,7 +39,7 @@ function ListaMascotasPerfil(props) {
             </div>
 
             {props.mensajeMascota && (
-                <Parrafo clasesExtras="text-success fw-bold text-center mb-3">
+                <Parrafo clasesExtras={`${props.mensajeMascotaEsError ? "text-danger" : "text-success"} fw-bold text-center mb-3`}>
                     {props.mensajeMascota}
                 </Parrafo>
             )}
