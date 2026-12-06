@@ -8,15 +8,15 @@
 
 ## Caso
 
-Veterinaria San Marcos (Forma A) · curso DSY1104 Desarrollo Fullstack II · Parcial 3
+Veterinaria San Marcos (Forma A) · curso DSY1104 Desarrollo Fullstack II · Evaluación final transversal (EFT)
 
 ## Descripción del caso
 
 Veterinaria San Marcos es una clínica de Rancagua que atiende perros, gatos, conejos y aves, y hoy gestiona sus citas en una agenda de papel.
 La aplicación muestra los servicios de la clínica (consultas, vacunación, cirugía, desparasitación, exámenes y otros) y permite a los dueños registrarse, inscribir a sus mascotas y solicitar citas en línea.
-El administrador gestiona servicios, categorías, usuarios y solicitudes desde un panel propio.
-Las cuentas de usuario (registro, inicio de sesión y CRUD de usuarios del administrador), el catálogo (servicios, categorías y ofertas) y las citas se guardan en el backend con Spring Boot y MySQL: https://github.com/diegobs7/veterinaria-san-marcos-backend
-Las mascotas, las evaluaciones y los mensajes de contacto todavía se guardan en el navegador (localStorage); se pasarán al backend más adelante.
+El administrador gestiona servicios, categorías, usuarios y solicitudes desde un panel propio, y consulta reportes de atenciones y pacientes nuevos por período.
+Las cuentas de usuario (registro, inicio de sesión y CRUD de usuarios del administrador), el catálogo (servicios, categorías y ofertas), las citas, las mascotas y los reportes se guardan o calculan en el backend con Spring Boot y MySQL: https://github.com/diegobs7/veterinaria-san-marcos-backend
+Las evaluaciones y los mensajes de contacto todavía se guardan en el navegador (localStorage); se pasarán al backend más adelante.
 El mismo backend lo usa la app Android PocketTrack Kaiju; cada app solo ve sus propios usuarios.
 
 ## Estructura del proyecto
@@ -32,13 +32,13 @@ src/
 │   └── templates/      esqueletos de página, sin datos
 ├── pages/              una por ruta
 │   └── Admin/          páginas del panel de administración
-├── services/           llamadas a la API (api.js, authService, usuarioService, categoriaService, servicioService, citasService) y CRUD en localStorage (mascotas, evaluaciones, contacto)
+├── services/           llamadas a la API (api.js, authService, usuarioService, categoriaService, servicioService, citasService, mascotaService, reporteService) y CRUD en localStorage (evaluaciones, contacto)
 ├── dto/                cuerpos que se envían a la API (login y registro)
 ├── context/            estado compartido del catálogo (CategoriasProvider y ServiciosProvider)
 ├── data/               datos de partida (JSON) y opciones de formularios
 ├── utils/              funciones puras (precios, ofertas, textos, mappers del backend)
 │   └── validaciones/   validadores que devuelven el mensaje de error
-├── Hooks/              hooks propios (por ejemplo, el título de cada página)
+├── Hooks/              hooks propios (título de la página, catálogo, período y carga de los reportes)
 └── setupTests.js       configuración de las pruebas
 ```
 
@@ -47,7 +47,8 @@ src/
 - React 19 y Vite
 - React Router (rutas) y Bootstrap con React Bootstrap (diseño responsivo)
 - Axios para llamar a la API del backend (token JWT en cada solicitud)
-- localStorage solo para los datos que aún no pasan al backend (mascotas, evaluaciones y contacto); sessionStorage para la sesión
+- localStorage solo para los datos que aún no pasan al backend (evaluaciones y contacto); sessionStorage para la sesión
+- OpenStreetMap (mapa incrustado de la clínica en el inicio)
 - Vitest, Testing Library y jsdom (pruebas unitarias y cobertura)
 - oxlint (revisión de código)
 
@@ -60,6 +61,7 @@ Requisitos: Node.js (versión LTS) y el backend corriendo (ver su README).
    VITE_API_URL=http://localhost:8080/api/v1
    ```
    La dirección debe ser accesible desde el **navegador** de quien usa la página: en la EC2 va la IP pública del backend.
+   El backend publicado está en la IP elástica `54.236.143.16` (`VITE_API_URL=http://54.236.143.16:8080/api/v1`) y su documentación Swagger en http://54.236.143.16:8080/swagger-ui.html. Corre como servicio, así que se levanta solo al iniciar la EC2.
 2. Instalar y ejecutar:
    ```
    npm install
@@ -81,7 +83,7 @@ Para generar la versión de producción: `npm run build`.
 | `npm run test:run` | Ejecuta todas las pruebas una vez |
 | `npm run test:cov` | Ejecuta las pruebas y muestra el reporte de cobertura |
 
-Hoy hay 110 pruebas en 25 archivos y todas pasan. Cada archivo `.test.js` o `.test.jsx` está junto al código que prueba.
+Hoy hay 161 pruebas en 36 archivos y todas pasan. Se prueba la lógica (utils, services, hooks y providers); los componentes que solo dibujan no tienen prueba individual. Cada archivo `.test.js` o `.test.jsx` está junto al código que prueba.
 
 El documento de cobertura está en [`docs/COBERTURA.md`](docs/COBERTURA.md).
 
@@ -154,9 +156,29 @@ Las citas se guardan en el backend. Cada llamada lleva el token JWT y el backend
 - Reglas del backend que se muestran en la página: confirmar una cita en un horario que ya tiene otra confirmada (409), la misma mascota con dos citas el mismo día y hora (409) y modificar una cita cancelada (409). Un servicio que tiene citas tampoco se puede eliminar (409).
 - Los nombres del backend se traducen en `src/utils/citaMapper.js` (por ejemplo, los estados `PENDIENTE` y `CONFIRMADA` ↔ `Pendiente` y `Confirmada`).
 
+## Reportes del panel (administrador)
+
+En `/admin/reportes` el administrador ve, para un período (por defecto, el año actual), las métricas de la clínica. El período se elige con las fechas Desde y Hasta y alimenta todos los reportes a la vez.
+
+| Reporte | Llamada a la API | Qué muestra |
+| --- | --- | --- |
+| Atenciones | `GET /reportes/atenciones?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Total de solicitudes y su detalle por estado (pendientes, confirmadas, completadas y canceladas) y por servicio |
+| Pacientes nuevos | `GET /reportes/pacientes-nuevos?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Mascotas registradas en el período, por especie |
+
+- Ambos son solo para el administrador. El backend responde 400 si falta una fecha o si Desde es posterior a Hasta; la página valida eso antes de llamar (`src/utils/periodoReporte.js`).
+- **Demanda por servicio:** los 5 servicios con más citas (el backend los entrega ordenados de mayor a menor) con su categoría (`src/utils/demandaServicios.js`).
+- **Ítems críticos (regla provisional):** un servicio es crítico si no tuvo citas en el período o si ocupa el box 60 minutos o más; se muestran hasta 6 (`src/utils/itemsCriticos.js`).
+- **Perfil del administrador:** nombre, correo, rol activo, total de usuarios y acceso para editar el perfil.
+- Los hooks `usePeriodoReporte` y `useReportePorPeriodo` (`src/Hooks`) manejan el período y la carga, y descartan respuestas atrasadas si el período cambia mientras se espera. Los nombres del backend se traducen en `src/utils/reporteMapper.js`.
+
+## Mapa y diseño responsivo
+
+- El inicio termina con la sección "Cómo llegar": un mapa de OpenStreetMap centrado en el centro de Rancagua, el horario de atención y un enlace para ver el mapa más grande. Los datos están en `src/utils/ubicacionClinica.js`; el mapa necesita conexión a internet.
+- El sitio y el panel de administración se revisaron en 360, 768 y 1280 px. En pantallas chicas el menú del panel se pliega con el botón "Menú", y las tablas de reportes, servicios, usuarios, categorías y solicitudes muestran los datos secundarios bajo el nombre y apilan los botones de acciones, para evitar el scroll horizontal.
+
 ## Datos
 
-Las cuentas de usuario, el catálogo (servicios, categorías y ofertas) y las citas están en la base de datos del backend. Las mascotas, las evaluaciones y los mensajes de contacto quedan en localStorage (claves `mascotas`, `evaluaciones` y `mensajesContacto`); la sesión (token JWT y datos del usuario) queda en sessionStorage.
+Las cuentas de usuario, el catálogo (servicios, categorías y ofertas), las citas y las mascotas están en la base de datos del backend. Las evaluaciones y los mensajes de contacto quedan en localStorage (claves `evaluaciones` y `mensajesContacto`); la sesión (token JWT y datos del usuario) queda en sessionStorage.
 Para volver a los datos iniciales, borrar el almacenamiento del sitio desde las herramientas del navegador (Application → Clear site data).
 
 ## Trabajo en equipo
