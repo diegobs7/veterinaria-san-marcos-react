@@ -12,6 +12,7 @@ const VARIANTES_ESTADO = {
 
 // "Borrar" solo aparece si la página pasa onEliminar: el backend permite eliminar citas solo al administrador
 // Bajo 992 px solo se ven Cliente y Acciones; el resto de los datos se muestra bajo el nombre del cliente
+// Bajo 1200 px las acciones van en columna, con botones altos y separados para poder tocarlos con el dedo
 function TablaSolicitudesAdmin(props) {
   const solicitudes = props.solicitudes || [];
 
@@ -34,7 +35,7 @@ function TablaSolicitudesAdmin(props) {
               <th className="py-3 px-3">Cliente</th>
               <th className="py-3 d-none d-lg-table-cell">Mascota</th>
               <th className="py-3 d-none d-lg-table-cell">Servicio</th>
-              <th className="py-3 d-none d-lg-table-cell">Fecha y Hora</th>
+              <th className="py-3 d-none d-lg-table-cell text-nowrap">Fecha y hora</th>
               <th className="py-3 d-none d-lg-table-cell">Estado</th>
               <th className="py-3 px-3 text-end">Acciones</th>
             </tr>
@@ -84,19 +85,19 @@ function TablaSolicitudesAdmin(props) {
                   <td className="text-primary fw-medium d-none d-lg-table-cell">
                     {cita.servicio || 'Atención médica'}
                   </td>
-                  <td className="d-none d-lg-table-cell">
+                  <td className="d-none d-lg-table-cell text-nowrap">
                     <div className="fw-bold">{cita.fecha || 'Sin fecha'}</div>
                     <small className="text-muted">{cita.hora || cita.horario || ''}</small>
                   </td>
                   <td className="d-none d-lg-table-cell">
                     <Badge variante={varianteBadge} texto={estadoActual} clasesExtras="px-2 py-1" />
                   </td>
-                  <td className="px-3 text-end">
-                    <div className="d-grid d-lg-flex justify-content-lg-end flex-lg-wrap gap-1">
+                  <td className="px-3 text-end text-nowrap">
+                    <div className="d-grid gap-2 d-xl-flex justify-content-xl-end flex-xl-nowrap gap-xl-1">
                       <Enlace
                         to={`/admin/solicitudes/${cita.id}`}
                         texto="Ver ficha"
-                        clasesExtras="btn btn-sm btn-outline-primary"
+                        clasesExtras="btn btn-sm btn-outline-primary py-2 py-xl-1"
                       />
 
                       {esPendiente && (
@@ -105,7 +106,7 @@ function TablaSolicitudesAdmin(props) {
                           variante="success"
                           texto="Confirmar"
                           onClick={() => props.onConfirmar(cita.id)}
-                          clasesExtras="btn-sm text-white"
+                          clasesExtras="btn-sm text-white py-2 py-xl-1"
                         />
                       )}
 
@@ -115,7 +116,7 @@ function TablaSolicitudesAdmin(props) {
                           variante="outline-secondary"
                           texto="Reagendar"
                           onClick={() => props.onSolicitarReagendar(cita)}
-                          clasesExtras="btn-sm"
+                          clasesExtras="btn-sm py-2 py-xl-1"
                         />
                       )}
 
@@ -125,7 +126,7 @@ function TablaSolicitudesAdmin(props) {
                           variante="outline-warning"
                           texto="Cancelar"
                           onClick={() => props.onSolicitarCancelacion(cita.id)}
-                          clasesExtras="btn-sm text-dark"
+                          clasesExtras="btn-sm text-dark py-2 py-xl-1"
                         />
                       )}
 
@@ -135,7 +136,7 @@ function TablaSolicitudesAdmin(props) {
                           variante="outline-danger"
                           texto="Borrar"
                           onClick={() => props.onEliminar(cita.id)}
-                          clasesExtras="btn-sm"
+                          clasesExtras="btn-sm py-2 py-xl-1 mt-2 mt-xl-0"
                         />
                       )}
                     </div>
