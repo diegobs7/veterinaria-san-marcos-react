@@ -28,7 +28,6 @@ function Perfil() {
     const sesion = obtenerSesion();
     const idSesion = sesion?.id;
 
-    // Mientras llega la respuesta del backend se muestra lo que trae la sesión
     const [usuario, setUsuario] = useState(
         sesion ? { id: sesion.id, correo: sesion.correo, nombre: sesion.nombre } : null
     );
@@ -44,7 +43,6 @@ function Perfil() {
     const [errores, setErrores] = useState({});
     const [mensajePerfil, setMensajePerfil] = useState('');
 
-    // GET /usuarios/{id}: el backend deja que cada usuario vea su propia cuenta
     useEffect(() => {
         if (!idSesion) return;
         buscarUsuarioPorId(idSesion)
@@ -84,6 +82,7 @@ function Perfil() {
     const [valoresMascota, setValoresMascota] = useState(VALORES_INICIALES_MASCOTA);
     const [erroresMascota, setErroresMascota] = useState({});
     const [mensajeMascota, setMensajeMascota] = useState('');
+    const [mensajeMascotaEsError, setMensajeMascotaEsError] = useState(false);
 
     if (!usuario) {
         return <Navigate to="/login" replace />;
@@ -120,7 +119,6 @@ function Perfil() {
         e.preventDefault();
         if (guardando) return;
 
-        // Sin los datos del backend no se guarda: el PUT reemplaza todos los campos y borraría el RUT, la región, etc.
         if (!cargado) {
             setMensajePerfil('Aún no se cargan tus datos. Espera un momento e intenta de nuevo.');
             return;
@@ -140,7 +138,6 @@ function Perfil() {
 
         setGuardando(true);
         try {
-            // PUT /usuarios/{id}: se envían también los datos que no se editan aquí (RUT, región...) para no perderlos
             const actualizado = await editarUsuario(usuario.id, {
                 ...usuario,
                 nombre: valores.nombre.trim(),
@@ -191,8 +188,10 @@ function Perfil() {
                 setMascotas(await listarMascotas());
                 setValoresMascota(VALORES_INICIALES_MASCOTA);
                 setMostrarFormularioMascota(false);
+                setMensajeMascotaEsError(false);
                 setMensajeMascota('Mascota registrada correctamente.');
             } catch (error) {
+                setMensajeMascotaEsError(true);
                 setMensajeMascota(error.message);
             }
         } else {
@@ -217,6 +216,7 @@ function Perfil() {
             onCambioMascota={manejarCambioMascota}
             manejarSubmitMascota={manejarSubmitMascota}
             mensajeMascota={mensajeMascota}
+            mensajeMascotaEsError={mensajeMascotaEsError}
         />
     );
 }

@@ -26,6 +26,7 @@ function TemplatePerfil(props) {
                         onCambioMascota={props.onCambioMascota}
                         manejarSubmitMascota={props.manejarSubmitMascota}
                         mensajeMascota={props.mensajeMascota}
+                        mensajeMascotaEsError={props.mensajeMascotaEsError}
                     />
                 </div>
             </div>
