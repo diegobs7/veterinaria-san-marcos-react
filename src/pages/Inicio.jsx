@@ -9,6 +9,7 @@ import EstadoCatalogo from '../components/molecules/EstadoCatalogo'
 import { useCatalogo } from '../Hooks/useCatalogo'
 import { resumirCategorias } from '../utils/categorias'
 import { obtenerOfertas } from '../utils/ofertas'
+import MapaClinica from '../components/organisms/MapaClinica'
 
 function Inicio(){
     useTituloPagina('Inicio')
@@ -38,6 +39,12 @@ function Inicio(){
             <section className="container mt-5">
                 <Subtitulo texto="¿Por qué confiar en Clínica San Marcos?" clasesExtras="h3 mb-3" />
                 <SeccionConfianza />
+            </section>
+
+            <section className="bg-light py-5 mt-5">
+                <div className="container">
+                    <MapaClinica />
+                </div>
             </section>
         </>
     );
