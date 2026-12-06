@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 
 import TemplatePerfil from '../components/templates/TemplatePerfil';
 import { useTituloPagina } from '../Hooks/useTituloPagina';
+import { useVacunasPorVencer } from '../Hooks/useVacunasPorVencer';
 import { obtenerSesion } from '../utils/sesionAdmin';
 import { buscarUsuarioPorId, editarUsuario } from '../services/usuarioService';
 import {
@@ -27,6 +28,7 @@ function Perfil() {
 
     const sesion = obtenerSesion();
     const idSesion = sesion?.id;
+    const avisosVacunas = useVacunasPorVencer(30);
 
     const [usuario, setUsuario] = useState(
         sesion ? { id: sesion.id, correo: sesion.correo, nombre: sesion.nombre } : null
@@ -209,6 +211,7 @@ function Perfil() {
             mensajePerfil={mensajePerfil}
             manejarSubmit={manejarSubmit}
             mascotas={mascotas}
+            avisosVacunas={avisosVacunas}
             mostrarFormularioMascota={mostrarFormularioMascota}
             onAlternarFormularioMascota={alternarFormularioMascota}
             valoresMascota={valoresMascota}

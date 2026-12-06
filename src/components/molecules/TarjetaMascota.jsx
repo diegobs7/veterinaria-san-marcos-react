@@ -1,5 +1,6 @@
 import Subtitulo from '../atoms/Subtitulo';
 import EtiquetaEspecie from '../atoms/EtiquetaEspecie';
+import Enlace from '../atoms/Enlace';
 import DatoResumen from './DatoResumen';
 
 function TarjetaMascota(props) {
@@ -29,6 +30,10 @@ function TarjetaMascota(props) {
                         clasesExtras="mt-2 text-secondary" 
                     />
                 )}
+
+                <div className="mt-3">
+                    <Enlace to={`/mascotas/${props.mascota.id}/historial`} texto="Ver historial clínico" />
+                </div>
             </div>
         </div>
     );
