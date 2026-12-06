@@ -14,12 +14,12 @@ function Footer() {
                         <Subtitulo texto = "Contacto" clasesExtras = "fs-5 mb-3"/>
                             <ItemInformacion icono="📞" texto = "+569-55668923"/>
                             <ItemInformacion icono="✉️" texto = "vetsanmarcos@gmail.com"/>
-                            <ItemInformacion icono="📍" texto = "Rancagua, Region del Libertador General Bernardo O'higgins"/>
+                            <ItemInformacion icono="📍" texto = "Rancagua, Región del Libertador General Bernardo O'Higgins"/>
                     </div>
                     <div className="col-12 col-lg-4 mb-4 mb-lg-0">
-                        <Subtitulo texto = "Horario de atencion" clasesExtras = "fs-5 mb-3"/>
-                            <ItemInformacion icono="📅" texto = "Los 365 dias del año"/>
-                            <ItemInformacion icono="⏳" texto = "Atencion desde las 8 AM hasta las 22 hrs."/>
+                        <Subtitulo texto = "Horario de atención" clasesExtras = "fs-5 mb-3"/>
+                            <ItemInformacion icono="📅" texto = "Los 365 días del año"/>
+                            <ItemInformacion icono="⏳" texto = "Atención desde las 8 AM hasta las 22 hrs."/>
                     </div>
 
                     <div className="col-12 col-md-4 d-flex justify-content-md-end justify-content-center align-items-center">
