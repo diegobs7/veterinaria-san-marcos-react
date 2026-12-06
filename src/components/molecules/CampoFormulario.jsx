@@ -13,6 +13,7 @@ function CampoFormulario(props){
             value={props.value}
             onChange ={props.onChange}
             className={props.className}
+            min={props.min}
             error = {props.error}
             />
             <div className="invalid-feedback">
