@@ -1,6 +1,7 @@
 import Titulo from '../atoms/Titulo';
 import FormularioPerfil from '../organisms/FormularioPerfil';
 import ListaMascotasPerfil from '../organisms/ListaMascotasPerfil';
+import AvisoVacunas from '../molecules/AvisoVacunas';
 
 function TemplatePerfil(props) {
     return (
@@ -16,6 +17,10 @@ function TemplatePerfil(props) {
                         onCambioFoto={props.onCambioFoto}
                         mensajePerfil={props.mensajePerfil}
                         manejarSubmit={props.manejarSubmit}
+                    />
+                    <AvisoVacunas
+                        avisos={props.avisosVacunas}
+                        rutaHistorial={(mascotaId) => `/mascotas/${mascotaId}/historial`}
                     />
                     <ListaMascotasPerfil
                         mascotas={props.mascotas}
