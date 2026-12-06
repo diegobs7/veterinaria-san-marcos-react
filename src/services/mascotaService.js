@@ -65,6 +65,16 @@ export async function listarMascotasDeUsuario() {
   return listarMascotas();
 }
 
+export async function obtenerMascota(id) {
+  try {
+    const respuesta = await api.get(`/mascotas/${id}`);
+    return aMascotaFrontend(respuesta.data);
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw crearErrorDeApi(error);
+  }
+}
+
 export async function registrarMascota(datos, token) {
   try {
     const config = token ? { headers: { Authorization: 'Bearer ' + token } } : undefined;

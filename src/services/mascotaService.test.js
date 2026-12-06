@@ -5,7 +5,7 @@ vi.mock('./api', () => ({
 }))
 
 import { api } from './api'
-import { listarMascotas, registrarMascota } from './mascotaService'
+import { listarMascotas, obtenerMascota, registrarMascota } from './mascotaService'
 
 const LUNA = {
   id: 7, duenoId: 3, nombre: 'Luna', especie: 'Gato', raza: null,
@@ -96,6 +96,29 @@ describe('mascotaService', () => {
     it('400 por un dato inválido: muestra el mensaje del backend', async () => {
       api.post.mockRejectedValue(errorHttp(400, 'La fecha de nacimiento debe ser anterior a hoy'))
       await expect(registrarMascota(FORMULARIO)).rejects.toThrow('La fecha de nacimiento debe ser anterior a hoy')
+    })
+  })
+
+  describe('obtenerMascota', () => {
+    it('pide GET /mascotas/{id} y traduce la mascota', async () => {
+      api.get.mockResolvedValue({ data: LUNA })
+
+      const mascota = await obtenerMascota('7')
+
+      expect(api.get).toHaveBeenCalledWith('/mascotas/7')
+      expect(mascota).toMatchObject({ id: '7', nombre: 'Luna', especie: 'gato' })
+    })
+
+    it('devuelve null si la mascota no existe', async () => {
+      api.get.mockRejectedValue(errorHttp(404, 'Mascota no encontrada'))
+
+      expect(await obtenerMascota('99')).toBeNull()
+    })
+
+    it('muestra el 403 si la mascota es de otro dueño', async () => {
+      api.get.mockRejectedValue(errorHttp(403, 'No tienes permiso para ver esta mascota'))
+
+      await expect(obtenerMascota('7')).rejects.toThrow('No tienes permiso para ver esta mascota')
     })
   })
 })
