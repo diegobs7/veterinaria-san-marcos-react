@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 
 import TemplateRegistro from '../components/templates/TemplateRegistro';
 import { useTituloPagina } from '../Hooks/useTituloPagina';
-import { registrar } from '../services/authService';
+import { registrar, login } from '../services/authService';
 import { obtenerMensajeError } from '../services/apiErrores';
-import { registroRequestDto } from '../dto/auth.dto';
+import { registroRequestDto, loginRequestDto } from '../dto/auth.dto';
 import { registrarMascota } from '../services/mascotaService';
 import { validarRegistro } from '../utils/validaciones/ValidarLogin_Registro';
 
@@ -59,10 +59,10 @@ const manejarSubmit = async (e) => {
     try {
       await registrar(registroRequestDto(valores));
 
-      registrarMascota({
-          correoDueno: valores.correo.trim(),
-          rutDueno: valores.rut.trim(),
-          telefonoDueno: valores.telefono.trim(),
+      let mascotaPendiente = false;
+      try {
+        const token = await login(loginRequestDto(valores));
+        await registrarMascota({
           nombre: valores.nombreMascota.trim(),
           especie: valores.especie,
           raza: valores.raza.trim(),
@@ -70,8 +70,11 @@ const manejarSubmit = async (e) => {
           fechaNacimiento: valores.fechaNacimiento,
           comentario: valores.comentario.trim(),
           esterilizada: valores.esterilizada,
-      });
-      navigate("/login", { state: { registroExitoso: true } });
+        }, token.accessToken);
+      } catch {
+        mascotaPendiente = true;
+      }
+      navigate("/login", { state: { registroExitoso: true, mascotaPendiente } });
     } catch (error) {
       if (error.response?.status === 409) {
         const mensaje = obtenerMensajeError(error);
