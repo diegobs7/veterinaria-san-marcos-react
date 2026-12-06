@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reportOnFailure: true,
-      include: ['src/utils/**', 'src/components/**', 'src/services/**', 'src/context/**'],
+      include: ['src/utils/**', 'src/components/**', 'src/services/**', 'src/context/**', 'src/Hooks/**'],
     },
   },
 })
