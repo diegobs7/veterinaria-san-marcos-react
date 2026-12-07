@@ -5,6 +5,8 @@ import Boton from "../../components/atoms/Boton";
 import Parrafo from "../../components/atoms/Parrafo";
 import EncabezadoAdmin from "../../components/molecules/EncabezadoAdmin";
 import ModalConfirmacion from "../../components/molecules/ModalConfirmacion";
+import FiltroPorOpciones from "../../components/molecules/FiltroPorOpciones";
+import BarraBusqueda from "../../components/molecules/BarraBusqueda";
 import { useTituloPagina } from "../../Hooks/useTituloPagina";
 import {
   listarUsuarios,
@@ -15,6 +17,7 @@ import {
   eliminarUsuario,
 } from "../../services/usuarioService";
 import { obtenerSesion } from "../../utils/sesionAdmin";
+import { TODAS, aplicarFiltro, buscarPorTexto } from "../../utils/filtros";
 
 // Textos del modal según la acción: desactivar (reversible) o eliminar (permanente)
 const TEXTOS_MODAL = {
@@ -36,6 +39,8 @@ function AdminUsuarioListado() {
   useTituloPagina("Listado de usuarios");
 
   const [usuarios, setUsuarios] = useState([]);
+  const [rol, setRol] = useState(TODAS);
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState({
@@ -100,6 +105,8 @@ function AdminUsuarioListado() {
   };
 
   const textos = TEXTOS_MODAL[modal.accion];
+  const porRol = aplicarFiltro(usuarios, tipoDeUsuario, rol);
+  const visibles = buscarPorTexto(porRol.filtrados, (u) => [nombreCompleto(u)], busqueda);
 
   return (
     <TemplateAdmin>
@@ -118,6 +125,26 @@ function AdminUsuarioListado() {
           Total: {usuarios.length} cuentas
         </span>
       </div>
+
+      {!cargando && !error && usuarios.length > 0 && (
+        <BarraBusqueda
+          id="buscar-usuario"
+          etiqueta="Buscar usuario por nombre"
+          placeholder="Buscar por nombre"
+          valor={busqueda}
+          onCambiar={setBusqueda}
+        />
+      )}
+
+      {!cargando && !error && usuarios.length > 0 && (
+        <FiltroPorOpciones
+          etiqueta="Filtrar por rol"
+          opciones={porRol.opciones}
+          valor={porRol.activo}
+          total={usuarios.length}
+          onCambiar={setRol}
+        />
+      )}
 
       {cargando ? (
         <Parrafo clasesExtras="text-muted text-center py-5">
@@ -139,6 +166,12 @@ function AdminUsuarioListado() {
             No hay usuarios registrados en el sistema.
           </Parrafo>
         </div>
+      ) : visibles.length === 0 ? (
+        <div className="alert alert-light border text-center py-5 rounded-4 shadow-sm">
+          <Parrafo clasesExtras="text-muted">
+            No hay usuarios que coincidan con la búsqueda.
+          </Parrafo>
+        </div>
       ) : (
         <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
           <div className="table-responsive">
@@ -153,7 +186,7 @@ function AdminUsuarioListado() {
                 </tr>
               </thead>
               <tbody>
-                {usuarios.map((u) => {
+                {visibles.map((u) => {
                   const rol = tipoDeUsuario(u);
                   const esAdministrador = rol === "Administrador";
                   const esMiSesion = sesionActual?.id === u.id;
