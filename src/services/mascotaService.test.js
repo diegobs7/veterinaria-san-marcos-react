@@ -5,7 +5,7 @@ vi.mock('./api', () => ({
 }))
 
 import { api } from './api'
-import { listarMascotas, obtenerMascota, registrarMascota } from './mascotaService'
+import { listarMascotas, obtenerMascota, registrarMascota, registrarMascotaDeDueno } from './mascotaService'
 
 const LUNA = {
   id: 7, duenoId: 3, nombre: 'Luna', especie: 'Gato', raza: null,
@@ -96,6 +96,30 @@ describe('mascotaService', () => {
     it('400 por un dato inválido: muestra el mensaje del backend', async () => {
       api.post.mockRejectedValue(errorHttp(400, 'La fecha de nacimiento debe ser anterior a hoy'))
       await expect(registrarMascota(FORMULARIO)).rejects.toThrow('La fecha de nacimiento debe ser anterior a hoy')
+    })
+  })
+
+  describe('registrarMascotaDeDueno', () => {
+    it('hace POST /mascotas/dueno/{id} con el cuerpo del backend y sin token propio', async () => {
+      api.post.mockResolvedValue({ data: LUNA })
+
+      const creada = await registrarMascotaDeDueno('23', FORMULARIO)
+
+      expect(api.post).toHaveBeenCalledWith('/mascotas/dueno/23', {
+        nombre: 'Luna', especie: 'Gato', raza: null, sexo: 'Hembra',
+        fechaNacimiento: null, esterilizada: false, comentario: null,
+      })
+      expect(creada).toMatchObject({ id: '7', duenoId: '3', nombre: 'Luna' })
+    })
+
+    it('409 si ese dueño ya tiene una mascota con ese nombre: muestra el mensaje del backend', async () => {
+      api.post.mockRejectedValue(errorHttp(409, 'Este dueño ya tiene una mascota con ese nombre'))
+      await expect(registrarMascotaDeDueno('23', FORMULARIO)).rejects.toThrow('Este dueño ya tiene una mascota con ese nombre')
+    })
+
+    it('404 si el dueño no existe: muestra el mensaje del backend', async () => {
+      api.post.mockRejectedValue(errorHttp(404, 'Dueño no encontrado'))
+      await expect(registrarMascotaDeDueno('99', FORMULARIO)).rejects.toThrow('Dueño no encontrado')
     })
   })
 
