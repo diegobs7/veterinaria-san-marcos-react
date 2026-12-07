@@ -17,6 +17,7 @@ import {
   obtenerDisponibilidad,
 } from '../../services/citasService';
 import { obtenerSesion } from '../../utils/sesionAdmin';
+import { fechaDeHoy } from '../../utils/fechaHoy';
 
 function AdminSolicitudes() {
   useTituloPagina('Gestión de Solicitudes');
@@ -285,6 +286,7 @@ function AdminSolicitudes() {
                     id="reagendar-fecha"
                     textoLabel="Nueva fecha"
                     tipo="date"
+                    min={fechaDeHoy()}
                     value={reagendarModal.fecha}
                     onChange={(e) => setReagendarModal({ ...reagendarModal, fecha: e.target.value, hora: '' })}
                   />

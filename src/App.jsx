@@ -18,6 +18,7 @@ import Ofertas from "./pages/Ofertas";
 import Nosotros from "./pages/Nosotros";
 import Citas from "./pages/Citas";
 import Perfil from "./pages/Perfil";
+import HistorialMascota from "./pages/HistorialMascota";
 
 // Páginas de administración
 import Admin from "./pages/Admin/Admin";
@@ -31,11 +32,11 @@ import AdminSolicitudes from "./pages/Admin/AdminSolicitudes";
 import AdminSolicitudDetalle from "./pages/Admin/AdminSolicitudDetalle";
 import AdminUsuarioHistorial from "./pages/Admin/AdminUsuarioHistorial";
 import AdminReportes from "./pages/Admin/AdminReportes";
+import AdminMascotas from "./pages/Admin/AdminMascotas";
+import AdminMascotaHistorial from "./pages/Admin/AdminMascotaHistorial";
 import AdminCategorias from "./pages/Admin/AdminCategoria";
 import AdminCategoriaListado from "./pages/Admin/AdminCategoriaListado";
 import AdminCategoriaForm from "./pages/Admin/AdminCategoriaForm";
-
-
 
 // Componentes estructurales
 import Footer from "./components/organisms/Footer";
@@ -102,13 +103,15 @@ function RutasSoloAdmin() {
   );
 }
 
-// Las solicitudes las ven el Administrador y el Recepcionista; el resto del panel, solo el Administrador
+// Solicitudes y mascotas las ven el Administrador y el Recepcionista; el resto del panel, solo el Administrador
 function RutasAdmin() {
   return (
     <Routes>
       <Route path="/solicitudes" element={<SoloPersonal><AdminSolicitudes /></SoloPersonal>} />
       <Route path="/solicitudes/listado" element={<SoloPersonal><AdminSolicitudes /></SoloPersonal>} />
       <Route path="/solicitudes/:id" element={<SoloPersonal><AdminSolicitudDetalle /></SoloPersonal>} />
+      <Route path="/mascotas" element={<SoloPersonal><AdminMascotas /></SoloPersonal>} />
+      <Route path="/mascotas/:id/historial" element={<SoloPersonal><AdminMascotaHistorial /></SoloPersonal>} />
       <Route path="/*" element={<RutasSoloAdmin />} />
     </Routes>
   );
@@ -144,6 +147,14 @@ function SitioPublico() {
             }
           />
           <Route path="/perfil" element={<Perfil />} />
+          <Route
+            path="/mascotas/:id/historial"
+            element={
+              <SoloCliente>
+                <HistorialMascota />
+              </SoloCliente>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -151,6 +162,7 @@ function SitioPublico() {
     </div>
   );
 }
+
 //Revisa con el backend la sesion en cada pagina publica o de admin
 function VerificadorSesion() {
   useVerificarSesion();
