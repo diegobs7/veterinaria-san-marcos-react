@@ -15,8 +15,9 @@ function CampoFormulario(props){
             className={props.className}
             min={props.min}
             error = {props.error}
+            autoComplete={props.autoComplete}
             />
-            <div className="invalid-feedback">
+            <div className="invalid-feedback" id={`${props.id}-error`}>
                 {props.mensajeError}
             </div>
         </div>

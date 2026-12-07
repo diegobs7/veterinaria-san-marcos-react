@@ -13,6 +13,7 @@ function FormularioContacto(props) {
                     textoLabel="Nombre completo:"
                     tipo="text"
                     placeholder="Nombre completo"
+                    autoComplete="name"
                     value={props.nombre}
                     onChange={props.onChangeNombre}
                     error={props.errorNombre}
@@ -23,6 +24,7 @@ function FormularioContacto(props) {
                     textoLabel="Correo electronico:"
                     tipo = "email"
                     placeholder="ejemplo@gmail.com"
+                    autoComplete="email"
                     value={props.correo}
                     onChange={props.onChangeCorreo}
                     error={props.errorCorreo}

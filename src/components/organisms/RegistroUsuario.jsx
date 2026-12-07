@@ -105,6 +105,7 @@ function RegistroUsuario(props) {
                             id="nombre-completo"
                             textoLabel="Nombre Completo:"
                             placeholder="Nombre completo"
+                            autoComplete="name"
                             value={props.valores.nombreCompleto}
                             onChange={props.onCambio('nombreCompleto')}
                             error={props.errores.nombreCompleto}
@@ -125,6 +126,7 @@ function RegistroUsuario(props) {
                             id="telefono"
                             textoLabel="Teléfono:"
                             placeholder="+569xxxxxxxx"
+                            autoComplete="tel"
                             value={props.valores.telefono}
                             onChange={props.onCambio('telefono')}
                             error={props.errores.telefono}
@@ -136,6 +138,7 @@ function RegistroUsuario(props) {
                             textoLabel="Correo electrónico:"
                             tipo="email"
                             placeholder="correo@ejemplo.cl"
+                            autoComplete="email"
                             value={props.valores.correo}
                             onChange={props.onCambio('correo')}
                             error={props.errores.correo}
@@ -146,6 +149,7 @@ function RegistroUsuario(props) {
                             id="direccion"
                             textoLabel="Dirección:"
                             placeholder="Dirección"
+                            autoComplete="street-address"
                             value={props.valores.direccion}
                             onChange={props.onCambio('direccion')}
                             error={props.errores.direccion}
@@ -157,6 +161,7 @@ function RegistroUsuario(props) {
                             textoLabel="Contraseña:"
                             tipo="password"
                             placeholder="Minimo 8 caracteres"
+                            autoComplete="new-password"
                             value={props.valores.contra}
                             onChange={props.onCambio('contra')}
                             error={props.errores.contra}
