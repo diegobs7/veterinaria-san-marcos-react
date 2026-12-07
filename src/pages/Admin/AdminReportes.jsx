@@ -11,11 +11,11 @@ import { useTituloPagina } from '../../Hooks/useTituloPagina';
 import { useServicios } from '../../Hooks/useServicios';
 import { usePeriodoReporte } from '../../Hooks/usePeriodoReporte';
 import { useReportePorPeriodo } from '../../Hooks/useReportePorPeriodo';
+import { useReporteActual } from '../../Hooks/useReporteActual';
 import { useTotalUsuarios } from '../../Hooks/useTotalUsuarios';
-import { obtenerReporteAtenciones, obtenerPacientesNuevos } from '../../services/reporteService';
+import { obtenerReporteAtenciones, obtenerPacientesNuevos, obtenerCriticos } from '../../services/reporteService';
 import { obtenerSesion } from '../../utils/sesionAdmin';
 import { demandaPorServicio } from '../../utils/demandaServicios';
-import { itemsCriticos, DURACION_CRITICA_MIN } from '../../utils/itemsCriticos';
 
 function AdminReportes() {
     useTituloPagina('Reportes y Perfil Admin');
@@ -26,9 +26,10 @@ function AdminReportes() {
     const { valores, periodo, onCambio, manejarSubmit, errorPeriodo } = usePeriodoReporte();
     const atenciones = useReportePorPeriodo(obtenerReporteAtenciones, periodo);
     const pacientes = useReportePorPeriodo(obtenerPacientesNuevos, periodo);
+    const criticos = useReporteActual(obtenerCriticos);
 
     const reporte = atenciones.datos;
-    const errorCarga = atenciones.error || pacientes.error;
+    const errorCarga = atenciones.error || pacientes.error || criticos.error;
 
     return (
         <TemplateAdmin>
@@ -62,12 +63,7 @@ function AdminReportes() {
 
             <div className="row g-4">
                 <div className="col-12 col-lg-7">
-                    {reporte && (
-                        <TablaItemsCriticos
-                            filas={itemsCriticos(servicios, reporte.porServicio)}
-                            duracionCriticaMin={DURACION_CRITICA_MIN}
-                        />
-                    )}
+                    <TablaItemsCriticos datos={criticos.datos} />
                 </div>
                 <div className="col-12 col-lg-5">
                     <PerfilAdministrador
