@@ -32,6 +32,7 @@ import AdminSolicitudes from "./pages/Admin/AdminSolicitudes";
 import AdminSolicitudDetalle from "./pages/Admin/AdminSolicitudDetalle";
 import AdminUsuarioHistorial from "./pages/Admin/AdminUsuarioHistorial";
 import AdminReportes from "./pages/Admin/AdminReportes";
+import AdminMensajes from "./pages/Admin/AdminMensajes";
 import AdminMascotas from "./pages/Admin/AdminMascotas";
 import AdminMascotaHistorial from "./pages/Admin/AdminMascotaHistorial";
 import AdminCategorias from "./pages/Admin/AdminCategoria";
@@ -94,6 +95,7 @@ function RutasSoloAdmin() {
         <Route path="/usuarios/:id/historial" element={<AdminUsuarioHistorial />} />
 
         <Route path="/reportes" element={<AdminReportes />} />
+        <Route path="/mensajes" element={<AdminMensajes />} />
         <Route path="/criticos" element={<AdminReportes />} />
 
 

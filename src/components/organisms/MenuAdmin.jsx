@@ -10,6 +10,7 @@ const ENLACES_ADMIN = [
     { to: '/admin/servicios', texto: 'Servicios', soloAdmin: true },
     { to: '/admin/usuarios', texto: 'Usuarios', soloAdmin: true },
     { to: '/admin/reportes', texto: 'Reportes', soloAdmin: true },
+    { to: '/admin/mensajes', texto: 'Mensajes', soloAdmin: true },
     { to: '/admin/categorias', texto: 'Categorías', soloAdmin: true },
     { to: '/', texto: 'Volver a la tienda' },
 ];
