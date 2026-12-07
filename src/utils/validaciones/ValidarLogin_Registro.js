@@ -134,11 +134,6 @@ export function validarFechaNacimiento(valor) {
 
 export function validarRegistro(valores) {
     const revisiones = {
-        nombreMascota: validarNombreMascota(valores.nombreMascota),
-        especie: valores.especie ? "" : "Selecciona una especie.",
-        raza: validarRaza(valores.raza),
-        sexo: valores.sexo ? "" : "Selecciona el sexo.",
-        fechaNacimiento: validarFechaNacimiento(valores.fechaNacimiento),
         nombreCompleto: validarNombre(valores.nombreCompleto),
         rut: validarRut(valores.rut),
         telefono: validarTelefono(valores.telefono),

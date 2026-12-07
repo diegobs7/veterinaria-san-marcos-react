@@ -6,7 +6,7 @@ function TemplateRegistro(props) {
         <div className="container mt-5">
             <Titulo texto="Registro" />
             <div className="row justify-content-center">
-                <div className="col-12 col-lg-10">
+                <div className="col-12 col-md-10 col-lg-8">
                     <RegistroUsuario
                         valores={props.valores}
                         errores={props.errores}
