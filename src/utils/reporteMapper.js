@@ -35,3 +35,27 @@ export function aPacientesNuevos(respuesta) {
         porEspecie: respuesta.porEspecie.map((e) => ({ especie: e.especie, total: e.total })),
     };
 }
+
+// Ítems críticos: cuánta agenda queda libre en los próximos días y qué servicios la están usando
+export function aCriticos(respuesta) {
+    const porcentajeLibres = respuesta.bloquesTotales === 0
+        ? 0
+        : Math.round((respuesta.bloquesLibres * 100) / respuesta.bloquesTotales);
+
+    return {
+        desde: respuesta.desde,
+        hasta: respuesta.hasta,
+        bloquesTotales: respuesta.bloquesTotales,
+        bloquesOcupados: respuesta.bloquesOcupados,
+        bloquesLibres: respuesta.bloquesLibres,
+        porcentajeLibres,
+        umbralLibresPct: respuesta.umbralLibresPct,
+        disponibilidadReducida: respuesta.disponibilidadReducida,
+        porDia: respuesta.porDia.map((d) => ({ fecha: d.fecha, libres: d.libres })),
+        servicios: respuesta.servicios.map((s) => ({
+            servicioId: String(s.servicioId), // texto, igual que el id de los servicios del catálogo
+            servicio: s.servicio,
+            citasActivas: s.citasActivas,
+        })),
+    };
+}

@@ -6,7 +6,7 @@ vi.mock('./api', () => ({
 }))
 
 import { api } from './api'
-import { obtenerReporteAtenciones, obtenerPacientesNuevos } from './reporteService'
+import { obtenerReporteAtenciones, obtenerPacientesNuevos, obtenerCriticos } from './reporteService'
 
 const RESPUESTA = {
     desde: '2026-11-01',
@@ -86,5 +86,39 @@ describe('obtenerPacientesNuevos', () => {
         await expect(obtenerPacientesNuevos('2026-12-31', '2026-12-01')).rejects.toThrow(
         "La fecha 'desde' no puede ser posterior a 'hasta'",
         )
+    })
+})
+
+describe('obtenerCriticos', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('pide los ítems críticos sin parámetros y los traduce', async () => {
+        api.get.mockResolvedValue({
+            data: {
+                desde: '2026-12-07',
+                hasta: '2026-12-13',
+                bloquesTotales: 105,
+                bloquesOcupados: 5,
+                bloquesLibres: 100,
+                umbralLibresPct: 30,
+                disponibilidadReducida: false,
+                porDia: [{ fecha: '2026-12-07', libres: 15 }],
+                servicios: [{ servicioId: 2, servicio: 'Consulta urgencia', citasActivas: 1 }],
+            },
+        })
+
+        const resultado = await obtenerCriticos()
+
+        expect(api.get).toHaveBeenCalledWith('/reportes/criticos')
+        expect(resultado.disponibilidadReducida).toBe(false)
+        expect(resultado.servicios[0].servicioId).toBe('2')
+    })
+
+    it('avisa que no se pudo contactar la API cuando no hay respuesta', async () => {
+        api.get.mockRejectedValue({ code: 'ERR_NETWORK' })
+
+        await expect(obtenerCriticos()).rejects.toThrow('No fue posible contactar la API')
     })
 })
