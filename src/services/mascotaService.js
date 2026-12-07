@@ -27,6 +27,9 @@ function aMascotaFrontend(m) {
     fechaNacimiento: m.fechaNacimiento ?? '',
     esterilizada: m.esterilizada ? 'si' : 'no',
     comentario: m.comentario ?? '',
+    duenoNombre: m.duenoNombre ?? '',
+    duenoCorreo: m.duenoCorreo ?? '',
+    duenoTelefono: m.duenoTelefono ?? '',
   };
 }
 

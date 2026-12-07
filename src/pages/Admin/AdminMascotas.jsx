@@ -51,21 +51,28 @@ function AdminMascotas() {
                             <thead className="table-light">
                                 <tr>
                                     <th scope="col">Mascota</th>
-                                    <th scope="col">Especie</th>
-                                    <th scope="col">Raza</th>
-                                    <th scope="col">Dueño (n.º)</th>
+                                    <th scope="col" className="d-none d-sm-table-cell">Especie</th>
+                                    <th scope="col" className="d-none d-md-table-cell">Raza</th>
+                                    <th scope="col">Dueño</th>
                                     <th scope="col"><span className="visually-hidden">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {mascotas.map((m) => (
                                     <tr key={m.id}>
-                                        <td className="fw-bold">{m.nombre}</td>
-                                        <td><EtiquetaEspecie especie={m.especie} /></td>
-                                        <td>{m.raza || 'No especificada'}</td>
-                                        <td>{m.duenoId}</td>
-                                        <td className="text-end">
-                                            <Enlace to={`/admin/mascotas/${m.id}/historial`} texto="Historial clínico" />
+                                        <td className="fw-bold">
+                                            {m.nombre}
+                                            <div className="d-sm-none"><EtiquetaEspecie especie={m.especie} /></div>
+                                        </td>
+                                        <td className="d-none d-sm-table-cell"><EtiquetaEspecie especie={m.especie} /></td>
+                                        <td className="d-none d-md-table-cell">{m.raza || 'No especificada'}</td>
+                                        <td>
+                                            <div className="fw-bold">{m.duenoNombre || `Dueño n.º ${m.duenoId}`}</div>
+                                            <div className="small text-muted">{m.duenoTelefono || 'Sin teléfono'}</div>
+                                            <div className="small text-muted text-break">{m.duenoCorreo}</div>
+                                        </td>
+                                        <td className="text-end text-nowrap">
+                                            <Enlace to={`/admin/mascotas/${m.id}/historial`} texto="Historial" />
                                         </td>
                                     </tr>
                                 ))}
