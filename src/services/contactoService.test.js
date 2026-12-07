@@ -1,58 +1,54 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// Se simula la API: estas pruebas no necesitan el backend encendido
+vi.mock('./api', () => ({
+  api: { get: vi.fn(), post: vi.fn() },
+}))
+
+import { api } from './api'
 import { registrarMensajeContacto, listarMensajesContacto } from './contactoService'
+
+const mensaje = {
+  nombre: 'Ana Pérez',
+  correo: 'ana@gmail.com',
+  mensaje: '¿Atienden conejos los domingos?',
+}
 
 describe('contactoService', () => {
   beforeEach(() => {
-    localStorage.clear()
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-22T12:00:00.000Z'))
+    vi.clearAllMocks()
   })
 
-  afterEach(() => {
-    vi.useRealTimers()
+  it('envía el mensaje a /contacto y devuelve el que guardó el backend', async () => {
+    const guardado = { id: 1, ...mensaje, fecha: '2026-12-06T22:35:36' }
+    api.post.mockResolvedValue({ data: guardado })
+
+    const resultado = await registrarMensajeContacto(mensaje)
+
+    expect(api.post).toHaveBeenCalledWith('/contacto', mensaje)
+    expect(resultado).toEqual(guardado)
   })
 
-  const mensaje = {
-    nombre: 'Ana Pérez',
-    correo: 'ana@gmail.com',
-    mensaje: '¿Atienden conejos los domingos?',
-  }
+  it('muestra el mensaje del backend cuando los datos son inválidos (400)', async () => {
+    api.post.mockRejectedValue({
+      response: { status: 400, data: { message: 'correo: Ingresa un correo válido' } },
+    })
 
-  it('devuelve una lista vacía si no hay mensajes guardados', () => {
-    expect(listarMensajesContacto()).toEqual([])
+    await expect(registrarMensajeContacto(mensaje)).rejects.toThrow('correo: Ingresa un correo válido')
   })
 
-  it('guarda el mensaje con id y fecha', () => {
-    const guardado = registrarMensajeContacto(mensaje)
+  it('pide la lista de mensajes a /contacto', async () => {
+    api.get.mockResolvedValue({ data: [{ id: 2 }, { id: 1 }] })
 
-    expect(guardado.nombre).toBe('Ana Pérez')
-    expect(guardado.correo).toBe('ana@gmail.com')
-    expect(guardado.mensaje).toBe('¿Atienden conejos los domingos?')
-    expect(guardado.id).toBe(`mc${Date.now()}`)
-    expect(guardado.fecha).toBe('2026-11-22T12:00:00.000Z')
-  })
+    const lista = await listarMensajesContacto()
 
-  it('el mensaje queda en localStorage y aparece en el listado', () => {
-    registrarMensajeContacto(mensaje)
-
-    const lista = listarMensajesContacto()
-    expect(lista).toHaveLength(1)
-    expect(lista[0].nombre).toBe('Ana Pérez')
-    expect(JSON.parse(localStorage.getItem('mensajesContacto'))).toHaveLength(1)
-  })
-
-  it('agrega los mensajes nuevos sin borrar los anteriores', () => {
-    registrarMensajeContacto(mensaje)
-    registrarMensajeContacto({ nombre: 'Luis Soto', correo: 'luis@duocuc.cl', mensaje: 'Hola' })
-
-    const lista = listarMensajesContacto()
+    expect(api.get).toHaveBeenCalledWith('/contacto')
     expect(lista).toHaveLength(2)
-    expect(lista[1].nombre).toBe('Luis Soto')
   })
 
-  it('devuelve una lista vacía si los datos guardados están dañados', () => {
-    localStorage.setItem('mensajesContacto', 'esto no es JSON')
+  it('avisa que no se pudo contactar la API cuando no hay respuesta', async () => {
+    api.post.mockRejectedValue({ code: 'ERR_NETWORK' })
 
-    expect(listarMensajesContacto()).toEqual([])
+    await expect(registrarMensajeContacto(mensaje)).rejects.toThrow('No fue posible contactar la API')
   })
 })

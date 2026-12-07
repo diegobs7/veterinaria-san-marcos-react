@@ -18,14 +18,16 @@ function FormularioEvaluacion() {
     const [valores, setValores] = useState(VALORES_INICIALES);
     const [errores, setErrores] = useState({});
     const [mensajeEvaluacion, setMensajeEvaluacion] = useState('');
+    const [errorEnvio, setErrorEnvio] = useState('');
 
     const cambiarValor = (campo, valor) => {
         setValores({ ...valores, [campo]: valor });
         setErrores({ ...errores, [campo]: '' });
+        setErrorEnvio('');
         setMensajeEvaluacion('');
     };
 
-    const manejarSubmit = (e) => {
+    const manejarSubmit = async (e) => {
         e.preventDefault();
 
         const erroresValidacion = ValidarEvaluacion(valores);
@@ -34,14 +36,20 @@ function FormularioEvaluacion() {
         if (Object.keys(erroresValidacion).length === 0) {
             const sesion = obtenerSesion();
 
-            registrarEvaluacion({
-                calificacion: valores.calificacion,
-                comentario: valores.comentario.trim(),
-                correo: sesion ? sesion.correo : null,
-            });
+            try {
+                await registrarEvaluacion({
+                    calificacion: valores.calificacion,
+                    comentario: valores.comentario.trim(),
+                    correo: sesion ? sesion.correo : null,
+                });
 
-            setMensajeEvaluacion("¡Gracias por evaluar nuestra atención!");
-            setValores(VALORES_INICIALES);
+                setErrorEnvio('');
+                setMensajeEvaluacion("¡Gracias por evaluar nuestra atención!");
+                setValores(VALORES_INICIALES);
+            } catch (error) {
+                setMensajeEvaluacion('');
+                setErrorEnvio(error.message);
+            }
         } else {
             setMensajeEvaluacion('');
         }
@@ -79,6 +87,12 @@ function FormularioEvaluacion() {
             {mensajeEvaluacion && (
                 <Parrafo clasesExtras="text-success fw-bold mt-3">
                     {mensajeEvaluacion}
+                </Parrafo>
+            )}
+
+            {errorEnvio && (
+                <Parrafo clasesExtras="text-danger fw-bold mt-3">
+                    {errorEnvio}
                 </Parrafo>
             )}
         </form>

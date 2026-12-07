@@ -1,59 +1,56 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// Se simula la API: estas pruebas no necesitan el backend encendido
+vi.mock('./api', () => ({
+  api: { get: vi.fn(), post: vi.fn() },
+}))
+
+import { api } from './api'
 import { registrarEvaluacion, listarEvaluaciones } from './evaluacionService'
+
+const evaluacion = {
+  calificacion: 5,
+  comentario: 'Muy buena atención',
+  correo: 'cliente@duocuc.cl',
+}
 
 describe('evaluacionService', () => {
   beforeEach(() => {
-    localStorage.clear()
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-22T12:00:00.000Z'))
+    vi.clearAllMocks()
   })
 
-  afterEach(() => {
-    vi.useRealTimers()
+  it('envía la evaluación a /evaluaciones y devuelve la que guardó el backend', async () => {
+    const guardada = { id: 1, ...evaluacion, fecha: '2026-12-06T22:35:37' }
+    api.post.mockResolvedValue({ data: guardada })
+
+    const resultado = await registrarEvaluacion(evaluacion)
+
+    expect(api.post).toHaveBeenCalledWith('/evaluaciones', evaluacion)
+    expect(resultado).toEqual(guardada)
   })
 
-  const evaluacion = {
-    calificacion: 5,
-    comentario: 'Muy buena atención',
-    correo: 'cliente@duocuc.cl',
-  }
+  it('muestra el mensaje del backend cuando la calificación es inválida (400)', async () => {
+    api.post.mockRejectedValue({
+      response: { status: 400, data: { message: 'calificacion: La calificación máxima es 5' } },
+    })
 
-  it('devuelve una lista vacía si no hay evaluaciones guardadas', () => {
-    expect(listarEvaluaciones()).toEqual([])
+    await expect(registrarEvaluacion({ calificacion: 6 })).rejects.toThrow(
+      'calificacion: La calificación máxima es 5',
+    )
   })
 
-  it('guarda la evaluación con id y fecha', () => {
-    const guardada = registrarEvaluacion(evaluacion)
+  it('pide la lista de evaluaciones a /evaluaciones', async () => {
+    api.get.mockResolvedValue({ data: [{ id: 2 }, { id: 1 }] })
 
-    expect(guardada.calificacion).toBe(5)
-    expect(guardada.comentario).toBe('Muy buena atención')
-    expect(guardada.correo).toBe('cliente@duocuc.cl')
-    expect(guardada.id).toBe(`ev${Date.now()}`)
-    expect(guardada.fecha).toBe('2026-11-22T12:00:00.000Z')
-  })
+    const lista = await listarEvaluaciones()
 
-  it('la evaluación queda en localStorage y aparece en el listado', () => {
-    registrarEvaluacion(evaluacion)
-
-    const lista = listarEvaluaciones()
-    expect(lista).toHaveLength(1)
-    expect(lista[0].comentario).toBe('Muy buena atención')
-    expect(JSON.parse(localStorage.getItem('evaluaciones'))).toHaveLength(1)
-  })
-
-  it('agrega las evaluaciones nuevas sin borrar las anteriores', () => {
-    registrarEvaluacion(evaluacion)
-    registrarEvaluacion({ calificacion: 3, comentario: '', correo: null })
-
-    const lista = listarEvaluaciones()
+    expect(api.get).toHaveBeenCalledWith('/evaluaciones')
     expect(lista).toHaveLength(2)
-    expect(lista[1].calificacion).toBe(3)
-    expect(lista[1].correo).toBeNull()
   })
 
-  it('devuelve una lista vacía si los datos guardados están dañados', () => {
-    localStorage.setItem('evaluaciones', 'esto no es JSON')
+  it('avisa que no se pudo contactar la API cuando no hay respuesta', async () => {
+    api.post.mockRejectedValue({ code: 'ERR_NETWORK' })
 
-    expect(listarEvaluaciones()).toEqual([])
+    await expect(registrarEvaluacion(evaluacion)).rejects.toThrow('No fue posible contactar la API')
   })
 })
