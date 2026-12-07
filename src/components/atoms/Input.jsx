@@ -9,6 +9,9 @@ function Input(props) {
         id={props.id}
         value={props.value}
         onChange={props.onChange}
+        autoComplete={props.autoComplete}
+        aria-invalid={props.error ? 'true' : undefined}
+        aria-describedby={props.error ? `${props.id}-error` : undefined}
         />
     );
 }

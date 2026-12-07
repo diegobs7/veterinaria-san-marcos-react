@@ -41,6 +41,7 @@ function FormularioPerfil(props) {
                         id="nombre"
                         textoLabel="Nombre completo"
                         placeholder="Nombre completo"
+                        autoComplete="name"
                         value={props.valores.nombre}
                         onChange={props.onCambio('nombre')}
                         error={props.errores.nombre}
@@ -51,6 +52,7 @@ function FormularioPerfil(props) {
                         id="telefono"
                         textoLabel="Teléfono"
                         placeholder="+569xxxxxxxx"
+                        autoComplete="tel"
                         value={props.valores.telefono}
                         onChange={props.onCambio('telefono')}
                         error={props.errores.telefono}
@@ -61,6 +63,7 @@ function FormularioPerfil(props) {
                         id="direccion"
                         textoLabel="Dirección"
                         placeholder="Dirección"
+                        autoComplete="street-address"
                         value={props.valores.direccion}
                         onChange={props.onCambio('direccion')}
                         error={props.errores.direccion}

@@ -13,6 +13,7 @@ function IniciarSesion(props) {
                     textoLabel="Correo electronico"
                     tipo="email"
                     placeholder="ejemplo@duocuc.cl"
+                    autoComplete="email"
                     value={props.correo}
                     onChange={props.onChangeCorreo}
                     error={props.errorCorreo}
@@ -23,6 +24,7 @@ function IniciarSesion(props) {
                     textoLabel="Contraseña"
                     tipo="password"
                     placeholder="xxxxxxxx"
+                    autoComplete="current-password"
                     value={props.contra}
                     onChange={props.onChangeContra}
                     error={props.errorContra}
