@@ -36,7 +36,20 @@ describe('mascotaService', () => {
       expect(lista).toEqual([{
         id: '7', duenoId: '3', nombre: 'Luna', especie: 'gato', raza: '',
         sexo: 'hembra', fechaNacimiento: '', esterilizada: 'no', comentario: '',
+        duenoNombre: '', duenoCorreo: '', duenoTelefono: '',
       }])
+    })
+
+    it('incluye los datos de contacto del dueño que envía el backend', async () => {
+      api.get.mockResolvedValue({
+        data: [{ ...LUNA, duenoNombre: 'Ana Pérez', duenoCorreo: 'ana@gmail.com', duenoTelefono: '+56911112222' }],
+      })
+
+      const [luna] = await listarMascotas()
+
+      expect(luna).toMatchObject({
+        duenoNombre: 'Ana Pérez', duenoCorreo: 'ana@gmail.com', duenoTelefono: '+56911112222',
+      })
     })
 
     it('si no hay mascotas devuelve una lista vacía', async () => {
