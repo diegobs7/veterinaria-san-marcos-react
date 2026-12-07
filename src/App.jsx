@@ -45,6 +45,7 @@ import Navbar from "./components/organisms/NavBar";
 import LogoTitulo from "./components/molecules/LogoTitulo";
 import { obtenerSesion } from "./utils/sesionAdmin";
 import { useVerificarSesion } from "./Hooks/useVerificarSesion";
+import { useScrollAlInicio } from "./Hooks/useScrollAlInicio";
 
 const ROLES_PANEL = ["Administrador", "Recepcionista"];
 
@@ -170,10 +171,17 @@ function VerificadorSesion() {
   useVerificarSesion();
   return null;
 }
+// Vuelve arriba al cambiar de página
+function ScrollAlInicio() {
+  useScrollAlInicio();
+  return null;
+}
+
 function App() {
   return (
     <BrowserRouter>
       <VerificadorSesion />
+      <ScrollAlInicio />
       <Routes>
         <Route path="/admin/*" element={<RutasAdmin />} />
         <Route path="/*" element={<SitioPublico />} />

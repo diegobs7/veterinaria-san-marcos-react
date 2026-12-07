@@ -71,7 +71,7 @@ function NavBar() {
     ];
 
     return (
-        <nav className="navbar-clinica w-100 shadow-sm py-3">
+        <nav className="navbar-clinica sticky-top w-100 shadow-sm py-3">
             <div className="container-fluid px-4">
                 <div className="d-flex justify-content-start d-lg-none">
                     <BotonHamburguesa
