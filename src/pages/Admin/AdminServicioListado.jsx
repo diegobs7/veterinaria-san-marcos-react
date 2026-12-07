@@ -7,13 +7,17 @@ import EncabezadoAdmin from '../../components/molecules/EncabezadoAdmin';
 import ModalConfirmacion from '../../components/molecules/ModalConfirmacion';
 import Alerta from '../../components/molecules/Alerta';
 import EstadoCatalogo from '../../components/molecules/EstadoCatalogo';
+import FiltroPorOpciones from '../../components/molecules/FiltroPorOpciones';
 import { useTituloPagina } from '../../Hooks/useTituloPagina';
 import { useServicios } from '../../Hooks/useServicios';
 import { formatearPrecio } from '../../utils/precios';
+import { TODAS, aplicarFiltro } from '../../utils/filtros';
 
 function AdminServicioListado() {
     useTituloPagina('Listado de servicios');
     const { servicios, cargando, error, eliminar } = useServicios();
+    const [categoria, setCategoria] = useState(TODAS);
+    const porCategoria = aplicarFiltro(servicios, (s) => s.categoria, categoria);
 
     const [errorEliminar, setErrorEliminar] = useState('');
     const [modalEliminar, setModalEliminar] = useState({ abierto: false, servicio: null });
@@ -68,6 +72,16 @@ function AdminServicioListado() {
             )}
 
             {servicios.length > 0 && (
+                <FiltroPorOpciones
+                    etiqueta="Filtrar por categoría"
+                    opciones={porCategoria.opciones}
+                    valor={porCategoria.activo}
+                    total={servicios.length}
+                    onCambiar={setCategoria}
+                />
+            )}
+
+            {servicios.length > 0 && (
                 <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
                     <div className="table-responsive">
                         <table className="table table-hover align-middle mb-0">
@@ -81,7 +95,7 @@ function AdminServicioListado() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {servicios.map((s) => (
+                                {porCategoria.filtrados.map((s) => (
                                     <tr key={s.id}>
                                         <td className="px-3 fw-semibold text-secondary d-none d-sm-table-cell">#{s.codigo}</td>
                                         <td className="fw-medium text-dark ps-3 ps-sm-0">
