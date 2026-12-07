@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import TemplateAdmin from '../../components/templates/TemplateAdmin';
-import Subtitulo from '../../components/atoms/Subtitulo';
+import EncabezadoAdmin from '../../components/molecules/EncabezadoAdmin';
 import Parrafo from '../../components/atoms/Parrafo';
 import Enlace from '../../components/atoms/Enlace';
 import EtiquetaEspecie from '../../components/atoms/EtiquetaEspecie';
+import Alerta from '../../components/molecules/Alerta';
 import AvisoVacunas from '../../components/molecules/AvisoVacunas';
 import { listarMascotas } from '../../services/mascotaService';
 import { useVacunasPorVencer } from '../../Hooks/useVacunasPorVencer';
@@ -25,45 +26,52 @@ function AdminMascotas() {
 
     return (
         <TemplateAdmin>
-            <Subtitulo texto="Mascotas y salud" clasesExtras="h4 mb-3" />
+            <EncabezadoAdmin
+                titulo="Mascotas y salud"
+                descripcion="Mascotas registradas por los dueños. Desde el historial clínico se registran consultas y vacunas."
+            />
             <AvisoVacunas
                 avisos={avisos}
                 mostrarDueno
                 rutaHistorial={(mascotaId) => `/admin/mascotas/${mascotaId}/historial`}
             />
 
+            {error && (
+                <Alerta variante="danger" titulo="No se pudieron cargar las mascotas." texto={error} clasesExtras="mb-3" />
+            )}
             {cargando && <Parrafo clasesExtras="text-muted">Cargando mascotas...</Parrafo>}
-            {error && <Parrafo clasesExtras="text-danger fw-bold">{error}</Parrafo>}
             {!cargando && !error && mascotas.length === 0 && (
                 <Parrafo clasesExtras="text-secondary">No hay mascotas registradas.</Parrafo>
             )}
 
             {mascotas.length > 0 && (
-                <div className="table-responsive">
-                    <table className="table align-middle">
-                        <thead>
-                            <tr>
-                                <th scope="col">Mascota</th>
-                                <th scope="col">Especie</th>
-                                <th scope="col">Raza</th>
-                                <th scope="col">Dueño (n.º)</th>
-                                <th scope="col"><span className="visually-hidden">Acciones</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {mascotas.map((m) => (
-                                <tr key={m.id}>
-                                    <td className="fw-bold">{m.nombre}</td>
-                                    <td><EtiquetaEspecie especie={m.especie} /></td>
-                                    <td>{m.raza || 'No especificada'}</td>
-                                    <td>{m.duenoId}</td>
-                                    <td className="text-end">
-                                        <Enlace to={`/admin/mascotas/${m.id}/historial`} texto="Historial clínico" />
-                                    </td>
+                <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                    <div className="table-responsive">
+                        <table className="table table-hover align-middle mb-0">
+                            <thead className="table-light">
+                                <tr>
+                                    <th scope="col">Mascota</th>
+                                    <th scope="col">Especie</th>
+                                    <th scope="col">Raza</th>
+                                    <th scope="col">Dueño (n.º)</th>
+                                    <th scope="col"><span className="visually-hidden">Acciones</span></th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {mascotas.map((m) => (
+                                    <tr key={m.id}>
+                                        <td className="fw-bold">{m.nombre}</td>
+                                        <td><EtiquetaEspecie especie={m.especie} /></td>
+                                        <td>{m.raza || 'No especificada'}</td>
+                                        <td>{m.duenoId}</td>
+                                        <td className="text-end">
+                                            <Enlace to={`/admin/mascotas/${m.id}/historial`} texto="Historial clínico" />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
         </TemplateAdmin>

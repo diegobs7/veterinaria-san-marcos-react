@@ -18,7 +18,7 @@ function Contacto() {
 
     useTituloPagina('Contacto')
     
-    const manejarSubmit = (e) => {
+    const manejarSubmit = async (e) => {
         e.preventDefault();
 
         const patronCorreo = /^[^\s@]+@(duocuc\.cl|profesor\.duoc\.cl|gmail\.com)$/i;
@@ -49,18 +49,23 @@ function Contacto() {
         }
 
         if (formularioValido) {
-            registrarMensajeContacto({
-                nombre: valorNombre,
-                correo: valorCorreo,
-                mensaje: valorMensaje,
-            });
+            try {
+                await registrarMensajeContacto({
+                    nombre: valorNombre,
+                    correo: valorCorreo,
+                    mensaje: valorMensaje,
+                });
 
-            setMensajeExito("¡Tu mensaje ha sido enviado con éxito! Te responderemos pronto.");
-            setClaseMensaje("text-success");
+                setMensajeExito("¡Tu mensaje ha sido enviado con éxito! Te responderemos pronto.");
+                setClaseMensaje("text-success");
 
-            setNombre('');
-            setCorreo('');
-            setMensaje('');
+                setNombre('');
+                setCorreo('');
+                setMensaje('');
+            } catch (error) {
+                setMensajeExito(error.message);
+                setClaseMensaje("text-danger");
+            }
         } else {
             setMensajeExito("");
         }

@@ -1,28 +1,22 @@
-const CLAVE = "evaluaciones";
+import { api } from './api';
+import { crearErrorDeApi } from './apiErrores';
 
-function leer() {
+// POST /evaluaciones (público, no necesita sesión). 400 si la calificación no está entre 1 y 5
+export async function registrarEvaluacion(datos) {
     try {
-        return JSON.parse(localStorage.getItem(CLAVE)) ?? [];
-    } catch {
-        return [];
+        const respuesta = await api.post('/evaluaciones', datos);
+        return respuesta.data;
+    } catch (error) {
+        throw crearErrorDeApi(error);
     }
 }
 
-function guardar(lista) {
-    localStorage.setItem(CLAVE, JSON.stringify(lista));
-}
-
-export function registrarEvaluacion(datos) {
-    const nueva = {
-        ...datos,
-        id: `ev${Date.now()}`,
-        fecha: new Date().toISOString(),
-    };
-
-    guardar([...leer(), nueva]);
-    return nueva;
-}
-
-export function listarEvaluaciones() {
-    return leer();
+// GET /evaluaciones (solo administrador): de la evaluación más reciente a la más antigua
+export async function listarEvaluaciones() {
+    try {
+        const respuesta = await api.get('/evaluaciones');
+        return respuesta.data;
+    } catch (error) {
+        throw crearErrorDeApi(error);
+    }
 }
