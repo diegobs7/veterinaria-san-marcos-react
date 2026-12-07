@@ -35,6 +35,7 @@ import AdminReportes from "./pages/Admin/AdminReportes";
 import AdminMensajes from "./pages/Admin/AdminMensajes";
 import AdminMascotas from "./pages/Admin/AdminMascotas";
 import AdminMascotaHistorial from "./pages/Admin/AdminMascotaHistorial";
+import AdminRegistrarCliente from "./pages/Admin/AdminRegistrarCliente";
 import AdminCategorias from "./pages/Admin/AdminCategoria";
 import AdminCategoriaListado from "./pages/Admin/AdminCategoriaListado";
 import AdminCategoriaForm from "./pages/Admin/AdminCategoriaForm";
@@ -113,6 +114,7 @@ function RutasAdmin() {
       <Route path="/solicitudes" element={<SoloPersonal><AdminSolicitudes /></SoloPersonal>} />
       <Route path="/solicitudes/listado" element={<SoloPersonal><AdminSolicitudes /></SoloPersonal>} />
       <Route path="/solicitudes/:id" element={<SoloPersonal><AdminSolicitudDetalle /></SoloPersonal>} />
+      <Route path="/clientes/nuevo" element={<SoloPersonal><AdminRegistrarCliente /></SoloPersonal>} />
       <Route path="/mascotas" element={<SoloPersonal><AdminMascotas /></SoloPersonal>} />
       <Route path="/mascotas/:id/historial" element={<SoloPersonal><AdminMascotaHistorial /></SoloPersonal>} />
       <Route path="/*" element={<RutasSoloAdmin />} />

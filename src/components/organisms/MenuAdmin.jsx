@@ -6,6 +6,7 @@ import { obtenerSesion } from '../../utils/sesionAdmin'
 const ENLACES_ADMIN = [
     { to: '/admin', texto: 'Inicio', end: true, soloAdmin: true },
     { to: '/admin/solicitudes', texto: 'Solicitudes' },
+    { to: '/admin/clientes/nuevo', texto: 'Registrar cliente' },
     { to: '/admin/mascotas', texto: 'Mascotas' },
     { to: '/admin/servicios', texto: 'Servicios', soloAdmin: true },
     { to: '/admin/usuarios', texto: 'Usuarios', soloAdmin: true },

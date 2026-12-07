@@ -14,15 +14,12 @@ function Login() {
 
     const location = useLocation();
     const vieneDeRegistro = location.state?.registroExitoso;
-    const mascotaPendiente = location.state?.mascotaPendiente;
 
     const [correo, setCorreo] = useState("");
     const [contra, setContra] = useState("");
     const [mensajeLogin, setMensajeLogin] = useState(
         vieneDeRegistro
-            ? mascotaPendiente
-                ? "Tu cuenta se creó, pero no pudimos registrar tu mascota. Inicia sesión y agrégala desde tu perfil."
-                : "¡Te registraste con éxito! Ya puedes iniciar sesión."
+            ? "¡Te registraste con éxito! Inicia sesión y agrega a tu mascota desde tu perfil."
             : ""
     );
     const [claseMensaje, setClaseMensaje] = useState(vieneDeRegistro ? "text-success" : "");

@@ -10,6 +10,9 @@ import { obtenerSesion, cerrarSesion } from '../../utils/sesionAdmin';
 import { buscarUsuarioPorCorreo, suscribirCambiosUsuario } from '../../services/usuarioService';
 import './Navbar.css';
 
+// Estos roles usan el panel; "Mis citas" es solo para los clientes
+const ROLES_PANEL = ['Administrador', 'Recepcionista'];
+
 function NavBar() {
     const [menuAbierto, setMenuAbierto] = useState(false);
     const [usuarioActivo, setUsuarioActivo] = useState(null);
@@ -61,7 +64,7 @@ function NavBar() {
         { to: "/evaluacion", texto: "Calificanos" }
     ];
 
-    if (usuarioActivo && usuarioActivo.rol !== 'Administrador') {
+    if (usuarioActivo && !ROLES_PANEL.includes(usuarioActivo.rol)) {
         enlacesPrincipales.push({ to: "/citas", texto: "Mis citas" });
     }
 
@@ -113,7 +116,7 @@ function NavBar() {
                             <div className="col-12 col-lg-4 d-flex flex-wrap justify-content-lg-end align-items-center gap-3">
                                 {usuarioActivo ? (
                                     <>
-                                        {['Administrador', 'Recepcionista'].includes(usuarioActivo.rol) && (
+                                        {ROLES_PANEL.includes(usuarioActivo.rol) && (
                                             <Boton
                                                 tipoBoton="button"
                                                 texto={usuarioActivo.rol === 'Administrador' ? 'Panel Admin' : 'Panel'}

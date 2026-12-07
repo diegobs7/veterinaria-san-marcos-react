@@ -85,6 +85,16 @@ export async function registrarMascota(datos, token) {
   }
 }
 
+// El personal (recepcionista o administrador) registra la mascota de un dueño que llega a la veterinaria
+export async function registrarMascotaDeDueno(duenoId, datos) {
+  try {
+    const respuesta = await api.post(`/mascotas/dueno/${duenoId}`, aMascotaBackend(datos));
+    return aMascotaFrontend(respuesta.data);
+  } catch (error) {
+    throw crearErrorDeApi(error);
+  }
+}
+
 export function actualizarDatosDueno() {
   return undefined;
 }
