@@ -30,7 +30,7 @@ const TEXTOS_MODAL = {
   eliminar: {
     titulo: "Eliminar cuenta de usuario",
     pregunta: "¿Deseas eliminar permanentemente a",
-    aviso: "Esta acción no se puede deshacer.",
+    aviso: "Se eliminarán también sus mascotas y no se puede deshacer. Si tiene citas o historial clínico, no se podrá eliminar: desactívala para conservar sus datos.",
     confirmar: "Sí, eliminar cuenta",
   },
 };
@@ -43,6 +43,8 @@ function AdminUsuarioListado() {
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  // Error de una acción (desactivar, reactivar, eliminar): se muestra sobre la lista sin ocultarla
+  const [errorAccion, setErrorAccion] = useState("");
   const [modal, setModal] = useState({
     abierto: false,
     usuario: null,
@@ -80,6 +82,7 @@ function AdminUsuarioListado() {
 
   const confirmarAccion = async () => {
     if (!modal.usuario) return;
+    setErrorAccion("");
     try {
       if (modal.accion === "eliminar") {
         await eliminarUsuario(modal.usuario.id);
@@ -90,17 +93,18 @@ function AdminUsuarioListado() {
       cargarUsuarios();
     } catch (error) {
       cerrarModal();
-      setError(error.message);
+      setErrorAccion(error.message);
     }
   };
 
   // Reactivar no necesita confirmación: no se pierde nada
   const reactivar = async (usuario) => {
+    setErrorAccion("");
     try {
       await reactivarUsuario(usuario.id);
       cargarUsuarios();
     } catch (error) {
-      setError(error.message);
+      setErrorAccion(error.message);
     }
   };
 
@@ -125,6 +129,19 @@ function AdminUsuarioListado() {
           Total: {usuarios.length} cuentas
         </span>
       </div>
+
+      {errorAccion && (
+        <div className="alert alert-danger d-flex justify-content-between align-items-start gap-2 rounded-4" role="alert">
+          <Parrafo clasesExtras="mb-0">{errorAccion}</Parrafo>
+          <Boton
+            tipoBoton="button"
+            variante="outline-danger"
+            texto="Cerrar"
+            onClick={() => setErrorAccion("")}
+            clasesExtras="btn-sm"
+          />
+        </div>
+      )}
 
       {!cargando && !error && usuarios.length > 0 && (
         <BarraBusqueda
