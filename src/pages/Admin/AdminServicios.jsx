@@ -12,7 +12,7 @@ const ACCESOS = [
     },
     {
         titulo: 'Nuevo servicio',
-        descripcion: 'Agrega un servicio nuevo al catálogo de la tienda.',
+        descripcion: 'Agrega un servicio nuevo al catálogo de la veterinaria.',
         to: '/admin/servicios/nuevo',
         textoEnlace: 'Agregar nuevo',
     },

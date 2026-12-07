@@ -13,7 +13,7 @@ const ENLACES_ADMIN = [
     { to: '/admin/reportes', texto: 'Reportes', soloAdmin: true },
     { to: '/admin/mensajes', texto: 'Mensajes', soloAdmin: true },
     { to: '/admin/categorias', texto: 'Categorías', soloAdmin: true },
-    { to: '/', texto: 'Volver a la tienda' },
+    { to: '/', texto: 'Volver al sitio' },
 ];
 
 function MenuAdmin(props) {
