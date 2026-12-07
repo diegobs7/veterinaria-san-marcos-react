@@ -27,11 +27,11 @@ describe('MenuAdmin', () => {
     }
   })
 
-  it('la recepcionista solo ve las solicitudes y el regreso a la tienda', () => {
+  it('la recepcionista solo ve las solicitudes y el regreso al sitio', () => {
     dibujarComo('RECEPCIONISTA')
 
     expect(screen.getByRole('link', { name: 'Solicitudes' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a la tienda' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver al sitio' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Servicios' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Reportes' })).not.toBeInTheDocument()
