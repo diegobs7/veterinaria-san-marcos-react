@@ -40,6 +40,15 @@ export function obtenerSesion() {
   return sesion
 }
 
+// Actualiza datos de la sesión guardada (por ejemplo el nombre tras editar el perfil)
+export function actualizarSesion(cambios) {
+  const sesion = leerSesion()
+  if (!sesion) return null
+  const nueva = { ...sesion, ...cambios }
+  sessionStorage.setItem(CLAVE, JSON.stringify(nueva))
+  return nueva
+}
+
 export function obtenerToken() {
   return leerSesion()?.token ?? null
 }

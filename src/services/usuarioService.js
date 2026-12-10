@@ -3,6 +3,7 @@ import { api } from "./api";
 import { obtenerMensajeError } from "./apiErrores";
 import { aUsuarioBackend, aUsuarioFrontend, aUsuarioNuevoBackend } from "../utils/usuarioMapper";
 import { codigoRol } from "../utils/roles";
+import { actualizarSesion, obtenerSesion } from "../utils/sesionAdmin";
 
 const CLAVE = "usuarios";
 const oyentes = new Set();
@@ -101,14 +102,24 @@ export async function registrarUsuario(valores) {
   }
 }
 
+// Si la persona editó su propia cuenta, la barra de navegación debe mostrar el nombre nuevo
+function refrescarSesionPropia(usuario) {
+  if (obtenerSesion()?.id !== usuario.id) return;
+  actualizarSesion({ nombre: usuario.nombre, apellidos: usuario.apellidos });
+  oyentes.forEach((notificar) => notificar());
+}
+
 export async function editarUsuario(id, valores, tipoAnterior) {
   try {
     const respuesta = await api.put(`/usuarios/${id}`, aUsuarioBackend(valores));
+    let datos = respuesta.data;
     if (valores.tipo !== tipoAnterior) {
       const conRolNuevo = await api.patch(`/usuarios/${id}/rol`, { rol: codigoRol(valores.tipo) });
-      return aUsuarioFrontend(conRolNuevo.data);
+      datos = conRolNuevo.data;
     }
-    return aUsuarioFrontend(respuesta.data);
+    const usuario = aUsuarioFrontend(datos);
+    refrescarSesionPropia(usuario);
+    return usuario;
   } catch (error) {
     throw errorDeApi(error);
   }
