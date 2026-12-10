@@ -14,7 +14,9 @@ import {
   desactivarUsuario,
   reactivarUsuario,
   eliminarUsuario,
+  suscribirCambiosUsuario,
 } from './usuarioService'
+import { iniciarSesion, obtenerSesion } from '../utils/sesionAdmin'
 
 // Así responde el backend (nombres del backend: email, rol)
 const CAMILA_BACKEND = {
@@ -135,6 +137,36 @@ describe('usuarioService con el backend', () => {
 
     expect(api.patch).toHaveBeenCalledWith('/usuarios/3/rol', { rol: 'DUENO' })
     expect(actualizado.tipo).toBe('Cliente')
+  })
+
+  it('al editar su propia cuenta, la sesión y la navbar reciben el nombre nuevo', async () => {
+    sessionStorage.clear()
+    iniciarSesion({ accessToken: 'jwt', expiresIn: 3600 }, CAMILA_BACKEND)
+    api.put.mockResolvedValue({ data: { ...CAMILA_BACKEND, nombre: 'Camila Andrea' } })
+    const aviso = vi.fn()
+    const cancelar = suscribirCambiosUsuario(aviso)
+
+    await editarUsuario(3, { ...FORMULARIO, nombre: 'Camila Andrea' }, 'Recepcionista')
+
+    expect(obtenerSesion().nombre).toBe('Camila Andrea')
+    expect(aviso).toHaveBeenCalledTimes(1)
+    cancelar()
+    sessionStorage.clear()
+  })
+
+  it('al editar a otra persona, la sesión no cambia', async () => {
+    sessionStorage.clear()
+    iniciarSesion({ accessToken: 'jwt', expiresIn: 3600 }, { ...CAMILA_BACKEND, id: 1, nombre: 'Administrador' })
+    api.put.mockResolvedValue({ data: { ...CAMILA_BACKEND, nombre: 'Otro Nombre' } })
+    const aviso = vi.fn()
+    const cancelar = suscribirCambiosUsuario(aviso)
+
+    await editarUsuario(3, { ...FORMULARIO, nombre: 'Otro Nombre' }, 'Recepcionista')
+
+    expect(obtenerSesion().nombre).toBe('Administrador')
+    expect(aviso).not.toHaveBeenCalled()
+    cancelar()
+    sessionStorage.clear()
   })
 
   it('un error al cambiar el propio rol se muestra en el campo tipo', async () => {

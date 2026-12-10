@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { iniciarSesion, obtenerSesion, obtenerToken, cerrarSesion } from './sesionAdmin'
+import { iniciarSesion, obtenerSesion, obtenerToken, cerrarSesion, actualizarSesion } from './sesionAdmin'
 
 const TOKEN = { accessToken: 'jwt-de-prueba', tokenType: 'Bearer', expiresIn: 3600 }
 const PERFIL = { id: 7, nombre: 'Ana Pérez', email: 'ana@gmail.com', rol: 'DUENO', aplicacion: 'VETERINARIA', activo: true }
@@ -14,6 +14,19 @@ describe('sesionAdmin', () => {
     expect(sesion.rolApi).toBe('DUENO')
     expect(obtenerSesion().correo).toBe('ana@gmail.com')
     expect(obtenerToken()).toBe('jwt-de-prueba')
+  })
+
+  it('actualizarSesion cambia el nombre y conserva el token y el rol', () => {
+    iniciarSesion(TOKEN, PERFIL)
+    actualizarSesion({ nombre: 'Ana María' })
+    expect(obtenerSesion().nombre).toBe('Ana María')
+    expect(obtenerToken()).toBe('jwt-de-prueba')
+    expect(obtenerSesion().rol).toBe('Cliente')
+  })
+
+  it('actualizarSesion sin sesión iniciada no hace nada', () => {
+    expect(actualizarSesion({ nombre: 'Nadie' })).toBeNull()
+    expect(obtenerSesion()).toBeNull()
   })
 
   it('el administrador del backend es "Administrador" en la interfaz', () => {

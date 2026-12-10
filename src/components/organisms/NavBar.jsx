@@ -27,7 +27,7 @@ function NavBar() {
                 const datosUsuario = buscarUsuarioPorCorreo(sesion.correo);
                 setUsuarioActivo({
                     ...sesion,
-                    nombre: datosUsuario?.nombre ?? sesion.nombre ?? '',
+                    nombre: sesion.nombre ?? datosUsuario?.nombre ?? '',
                     foto: datosUsuario?.foto ?? ''
                 });
             } else {
