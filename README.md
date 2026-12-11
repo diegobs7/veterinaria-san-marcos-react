@@ -14,9 +14,8 @@ Veterinaria San Marcos (Forma A) · curso DSY1104 Desarrollo Fullstack II · Eva
 
 Veterinaria San Marcos es una clínica de Rancagua que atiende perros, gatos, conejos y aves, y hoy gestiona sus citas en una agenda de papel.
 La aplicación muestra los servicios de la clínica (consultas, vacunación, cirugía, desparasitación, exámenes y otros) y permite a los dueños registrarse, inscribir a sus mascotas y solicitar citas en línea.
-El administrador gestiona servicios, categorías, usuarios y solicitudes desde un panel propio, y consulta reportes de atenciones y pacientes nuevos por período.
-Las cuentas de usuario (registro, inicio de sesión y CRUD de usuarios del administrador), el catálogo (servicios, categorías y ofertas), las citas, las mascotas y los reportes se guardan o calculan en el backend con Spring Boot y MySQL: https://github.com/diegobs7/veterinaria-san-marcos-backend
-Las evaluaciones y los mensajes de contacto todavía se guardan en el navegador (localStorage); se pasarán al backend más adelante.
+El personal (recepcionista y administrador) gestiona las solicitudes, registra clientes con sus mascotas y lleva el historial clínico; el administrador además gestiona servicios, categorías y usuarios, lee los mensajes y las evaluaciones, y consulta los reportes (atenciones, pacientes nuevos e ítems críticos de la agenda) desde un panel propio.
+Todo se guarda o se calcula en el backend con Spring Boot y MySQL: las cuentas de usuario, el catálogo (servicios, categorías y ofertas), las citas, las mascotas y su historial clínico, los mensajes de contacto, las evaluaciones y los reportes: https://github.com/diegobs7/veterinaria-san-marcos-backend
 El mismo backend lo usa la app Android PocketTrack Kaiju; cada app solo ve sus propios usuarios.
 
 ## Estructura del proyecto
@@ -32,13 +31,13 @@ src/
 │   └── templates/      esqueletos de página, sin datos
 ├── pages/              una por ruta
 │   └── Admin/          páginas del panel de administración
-├── services/           llamadas a la API (api.js, authService, usuarioService, categoriaService, servicioService, citasService, mascotaService, reporteService) y CRUD en localStorage (evaluaciones, contacto)
+├── services/           llamadas a la API (api.js, apiErrores, authService, usuarioService, categoriaService, servicioService, citasService, mascotaService, clinicaService, contactoService, evaluacionService, reporteService)
 ├── dto/                cuerpos que se envían a la API (login y registro)
 ├── context/            estado compartido del catálogo (CategoriasProvider y ServiciosProvider)
 ├── data/               datos de partida (JSON) y opciones de formularios
 ├── utils/              funciones puras (precios, ofertas, textos, mappers del backend)
 │   └── validaciones/   validadores que devuelven el mensaje de error
-├── Hooks/              hooks propios (título de la página, catálogo, período y carga de los reportes)
+├── Hooks/              hooks propios (título de la página, catálogo, registro de clientes, historial clínico, vacunas por vencer, período y carga de los reportes)
 └── setupTests.js       configuración de las pruebas
 ```
 
@@ -47,7 +46,7 @@ src/
 - React 19 y Vite
 - React Router (rutas) y Bootstrap con React Bootstrap (diseño responsivo)
 - Axios para llamar a la API del backend (token JWT en cada solicitud)
-- localStorage solo para los datos que aún no pasan al backend (evaluaciones y contacto); sessionStorage para la sesión
+- sessionStorage para la sesión (token JWT y datos del usuario); los datos de la clínica viven en el backend
 - OpenStreetMap (mapa incrustado de la clínica en el inicio)
 - Vitest, Testing Library y jsdom (pruebas unitarias y cobertura)
 - oxlint (revisión de código)
@@ -61,7 +60,7 @@ Requisitos: Node.js (versión LTS) y el backend corriendo (ver su README).
    VITE_API_URL=http://localhost:8080/api/v1
    ```
    La dirección debe ser accesible desde el **navegador** de quien usa la página: en la EC2 va la IP pública del backend.
-   El backend publicado está en la IP elástica `54.236.143.16` (`VITE_API_URL=http://54.236.143.16:8080/api/v1`) y su documentación Swagger en http://54.236.143.16:8080/swagger-ui.html. Corre como servicio, así que se levanta solo al iniciar la EC2.
+   El backend publicado está en la IP elástica `34.193.175.11` (`VITE_API_URL=http://34.193.175.11:8080/api/v1`) y su documentación Swagger en http://34.193.175.11:8080/swagger-ui/index.html. Corre como servicio, así que se levanta solo al iniciar la EC2 (la instancia debe estar encendida).
 2. Instalar y ejecutar:
    ```
    npm install
@@ -83,7 +82,7 @@ Para generar la versión de producción: `npm run build`.
 | `npm run test:run` | Ejecuta todas las pruebas una vez |
 | `npm run test:cov` | Ejecuta las pruebas y muestra el reporte de cobertura |
 
-Hoy hay 161 pruebas en 36 archivos y todas pasan. Se prueba la lógica (utils, services, hooks y providers); los componentes que solo dibujan no tienen prueba individual. Cada archivo `.test.js` o `.test.jsx` está junto al código que prueba.
+Hoy hay 237 pruebas en 45 archivos y todas pasan. La cobertura total es 45 %: la lógica está bastante más cubierta (utils 82 %, services 77 %, context 94 %) que los componentes visuales. Se prueba la lógica (utils, services, hooks y providers); los componentes que solo dibujan no tienen prueba individual. Cada archivo `.test.js` o `.test.jsx` está junto al código que prueba.
 
 El documento de cobertura está en [`docs/COBERTURA.md`](docs/COBERTURA.md).
 
@@ -92,15 +91,16 @@ El documento de cobertura está en [`docs/COBERTURA.md`](docs/COBERTURA.md).
 | Quién | Rutas principales |
 | --- | --- |
 | Visitante | `/`, `/servicios`, `/servicios/:id`, `/categorias`, `/categorias/:slug`, `/ofertas`, `/nosotros`, `/blogs`, `/blogs/:id`, `/contacto`, `/evaluacion`, `/registro`, `/login` |
-| Cliente (con sesión) | `/citas` (Mis citas) y `/perfil`; la solicitud de cita se hace desde el detalle de un servicio |
-| Recepcionista | `/admin` y `/admin/solicitudes`: solo ve y gestiona las citas; el resto del panel lo redirige a las solicitudes |
-| Administrador | `/admin`, `/admin/servicios`, `/admin/categorias`, `/admin/usuarios`, `/admin/solicitudes`, `/admin/reportes` |
+| Cliente (con sesión) | `/citas` (Mis citas), `/perfil` (sus datos, sus mascotas y el aviso de vacunas por vencer) y `/mascotas/:id/historial` (historial clínico de su mascota); la solicitud de cita se hace desde el detalle de un servicio |
+| Recepcionista | `/admin/solicitudes`, `/admin/clientes/nuevo`, `/admin/mascotas` y el historial de cada mascota; el resto del panel lo redirige a las solicitudes |
+| Administrador | `/admin`, `/admin/servicios`, `/admin/categorias`, `/admin/usuarios`, `/admin/solicitudes`, `/admin/clientes/nuevo`, `/admin/mascotas`, `/admin/mensajes`, `/admin/reportes` |
 
 **Cómo entrar.**
 
 - Cliente: crear una cuenta en `/registro` (el correo debe ser @duocuc.cl, @profesor.duoc.cl o @gmail.com; contraseña de al menos 8 caracteres). El backend le asigna el rol Cliente (`DUENO`).
 - Administrador: el backend lo crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` de su `.env`.
 - Recepcionista: lo crea un administrador desde `/admin/usuarios` eligiendo ese rol.
+- Cliente registrado por el personal: desde `/admin/clientes/nuevo` (ver "Registro de clientes por el personal").
 
 ## Gestión de usuarios (administrador)
 
@@ -114,9 +114,10 @@ Desde `/admin/usuarios` el administrador gestiona las cuentas de la veterinaria 
 | Cambiar rol | `PATCH /usuarios/{id}/rol` |
 | Desactivar | `DELETE /usuarios/{id}` (la cuenta queda inactiva y no puede iniciar sesión) |
 | Reactivar | `PATCH /usuarios/{id}/activar` |
-| Eliminar | `DELETE /usuarios/{id}/eliminar` (solo para cuentas ya desactivadas) |
+| Eliminar | `DELETE /usuarios/{id}/eliminar` (solo para cuentas ya desactivadas; si el usuario tiene citas o historial clínico responde 409 y se sugiere desactivarlo, y si no tiene, sus mascotas se borran con él) |
 
 Roles en la página: Administrador (`ADMINISTRADOR`), Recepcionista (`RECEPCIONISTA`) y Cliente (`DUENO`).
+El listado se puede filtrar por rol y buscar por nombre.
 Los nombres de la página se traducen a los del backend en `src/utils/usuarioMapper.js` y `src/utils/roles.js` (por ejemplo, `correo` ↔ `email` y `tipo` ↔ `rol`).
 Los errores del backend (correo o RUT repetido, rol no permitido, datos inválidos) se muestran bajo el campo que corresponde.
 Un administrador se reconoce por su **rol**, no por su correo: las cuentas con rol Administrador y la cuenta con la sesión activa no se pueden desactivar ni eliminar desde el listado. Para dar de baja a un administrador, otro administrador primero le cambia el rol.
@@ -139,6 +140,7 @@ El catálogo se lee del backend. Las páginas públicas no necesitan sesión (`G
 - Reglas del backend que se muestran en la página: nombre de categoría repetido (409), servicio con el mismo nombre en la categoría (409) y categoría con servicios que no se puede eliminar (409).
 - Los datos se cargan una vez y se comparten con `CategoriasProvider` y `ServiciosProvider` (`src/context`), que se leen con los hooks `useCategorias`, `useServicios` y `useCatalogo`. Mientras cargan, o si el backend no responde, las páginas muestran `EstadoCatalogo` ("Cargando catálogo…" o el error).
 - Los nombres del backend se traducen en `src/utils/servicioMapper.js` y `src/utils/categoriaMapper.js`.
+- El listado de servicios del panel se puede filtrar por categoría (`src/utils/filtros.js`).
 
 ## Citas
 
@@ -158,18 +160,48 @@ Las citas se guardan en el backend. Cada llamada lleva el token JWT y el backend
 
 ## Reportes del panel (administrador)
 
-En `/admin/reportes` el administrador ve, para un período (por defecto, el año actual), las métricas de la clínica. El período se elige con las fechas Desde y Hasta y alimenta todos los reportes a la vez.
+En `/admin/reportes` el administrador ve, para un período (por defecto, el año actual), las métricas de la clínica. El período se elige con las fechas Desde y Hasta y alimenta las atenciones y los pacientes nuevos; los ítems críticos siempre miran los próximos días.
 
 | Reporte | Llamada a la API | Qué muestra |
 | --- | --- | --- |
 | Atenciones | `GET /reportes/atenciones?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Total de solicitudes y su detalle por estado (pendientes, confirmadas, completadas y canceladas) y por servicio |
 | Pacientes nuevos | `GET /reportes/pacientes-nuevos?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Mascotas registradas en el período, por especie |
+| Ítems críticos | `GET /reportes/criticos` | Horarios libres de los próximos días y servicios con más citas activas |
 
-- Ambos son solo para el administrador. El backend responde 400 si falta una fecha o si Desde es posterior a Hasta; la página valida eso antes de llamar (`src/utils/periodoReporte.js`).
+- Los tres son solo para el administrador. En las atenciones y los pacientes nuevos, el backend responde 400 si falta una fecha o si Desde es posterior a Hasta; la página valida eso antes de llamar (`src/utils/periodoReporte.js`).
 - **Demanda por servicio:** los 5 servicios con más citas (el backend los entrega ordenados de mayor a menor) con su categoría (`src/utils/demandaServicios.js`).
-- **Ítems críticos (regla provisional):** un servicio es crítico si no tuvo citas en el período o si ocupa el box 60 minutos o más; se muestran hasta 6 (`src/utils/itemsCriticos.js`).
+- **Ítems críticos:** el backend revisa la agenda de los próximos días (solo las citas confirmadas ocupan un horario) y avisa con "Disponibilidad reducida" cuando los horarios libres son el porcentaje configurado o menos (`CRITICOS_UMBRAL_LIBRES_PCT` y `CRITICOS_VENTANA_DIAS` en el `.env` del backend; por defecto 30 % y 7 días). La página muestra el aviso, los horarios libres por día y los servicios con más citas activas, con un botón para revisarlas.
 - **Perfil del administrador:** nombre, correo, rol activo, total de usuarios y acceso para editar el perfil.
-- Los hooks `usePeriodoReporte` y `useReportePorPeriodo` (`src/Hooks`) manejan el período y la carga, y descartan respuestas atrasadas si el período cambia mientras se espera. Los nombres del backend se traducen en `src/utils/reporteMapper.js`.
+- Los hooks `usePeriodoReporte` y `useReportePorPeriodo` (`src/Hooks`) manejan el período y la carga, y descartan respuestas atrasadas si el período cambia mientras se espera; `useReporteActual` carga los ítems críticos. Los nombres del backend se traducen en `src/utils/reporteMapper.js`.
+
+## Mascotas e historial clínico
+
+Las mascotas y su historial se guardan en el backend.
+
+| Acción | Llamada a la API | Quién |
+| --- | --- | --- |
+| Listar | `GET /mascotas` | El dueño recibe solo las suyas; el personal, todas, con nombre, correo y teléfono del dueño |
+| Registrar | `POST /mascotas` | El dueño, desde su perfil (el dueño sale del token) |
+| Registrar a nombre de un dueño | `POST /mascotas/dueno/{duenoId}` | Recepcionista y administrador |
+| Consultas y vacunas | `GET /mascotas/{id}/consultas` y `GET /mascotas/{id}/vacunas` | Dueño de la mascota, recepcionista y administrador |
+| Registrar o eliminar consulta o vacuna | `POST` y `DELETE` sobre `/mascotas/{id}/consultas` y `/mascotas/{id}/vacunas` | Solo el personal |
+| Vacunas por vencer | `GET /mascotas/vacunas-por-vencer?dias=30` | El dueño ve las suyas; el personal, todas |
+
+- El dueño agrega una mascota desde `/perfil`; el personal las ve en `/admin/mascotas` (con filtros y búsqueda por nombre) y registra el historial desde la ficha de cada una.
+- Regla del backend: un mismo dueño no puede tener dos mascotas con el mismo nombre (409).
+- El aviso de vacunas por vencer aparece en el perfil del cliente (`AvisoVacunas`) y lo carga `useVacunasPorVencer`; los datos del historial se dan formato en `src/utils/formatoClinico.js`.
+
+## Registro de clientes por el personal
+
+En `/admin/clientes/nuevo` el recepcionista o el administrador registra a un cliente y a sus mascotas en un solo formulario. El hook `useRegistroCliente` valida los datos (RUT, teléfono, correo y contraseña), crea la cuenta con `POST /auth/register` y registra cada mascota con `POST /mascotas/dueno/{duenoId}`. Si el correo o el RUT ya existen, el backend responde 409 y el formulario lo avisa en el campo.
+
+## Contacto y evaluaciones
+
+Los formularios de Contacto y de Evaluación envían los datos al backend (`POST /contacto` y `POST /evaluaciones`); no necesitan sesión. El administrador los ve en `/admin/mensajes` (`GET /contacto` y `GET /evaluaciones`), junto con el promedio de las evaluaciones (`src/utils/resumenEvaluaciones.js`).
+
+## Perfil
+
+En `/perfil` cada usuario edita sus datos. El correo y el RUT son de solo lectura y nadie puede cambiar su propio rol. Al guardar, la sesión y la barra de navegación muestran el nombre nuevo (`actualizarSesion` en `src/utils/sesionAdmin.js`). El cliente ve además sus mascotas y puede agregar otra.
 
 ## Mapa y diseño responsivo
 
@@ -178,8 +210,8 @@ En `/admin/reportes` el administrador ve, para un período (por defecto, el año
 
 ## Datos
 
-Las cuentas de usuario, el catálogo (servicios, categorías y ofertas), las citas y las mascotas están en la base de datos del backend. Las evaluaciones y los mensajes de contacto quedan en localStorage (claves `evaluaciones` y `mensajesContacto`); la sesión (token JWT y datos del usuario) queda en sessionStorage.
-Para volver a los datos iniciales, borrar el almacenamiento del sitio desde las herramientas del navegador (Application → Clear site data).
+Las cuentas de usuario, el catálogo (servicios, categorías y ofertas), las citas, las mascotas, el historial clínico, los mensajes de contacto y las evaluaciones están en la base de datos del backend. En el navegador solo queda la sesión (token JWT y datos del usuario), en sessionStorage: al cerrar la pestaña o cerrar sesión se borra.
+Los datos iniciales (administrador y catálogo) los carga el backend la primera vez que arranca con la base vacía (ver su README).
 
 ## Trabajo en equipo
 
