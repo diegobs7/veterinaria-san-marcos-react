@@ -130,7 +130,7 @@ function FormularioUsuario(props) {
                             id="contra"
                             textoLabel="Contraseña:"
                             tipo="password"
-                            placeholder="6 a 10 caracteres"
+                            placeholder="8 caracteres como mínimo"
                             value={props.valores.contra}
                             onChange={props.onCambio('contra')}
                             error={props.errores.contra}
