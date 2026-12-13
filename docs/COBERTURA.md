@@ -31,7 +31,7 @@ El porcentaje de ramas de `api.js` puede variar levemente según exista o no el 
 
 | Sentencias | Ramas | Funciones | Líneas |
 | --- | --- | --- | --- |
-| 45.3 % | 36.5 % | 46.9 % | 46.2 % |
+| 45.3 % | 36.4 % | 46.9 % | 46.2 % |
 
 Antes: 39.1 % · 29.4 % · 43.9 % · 40.2 %.
 
